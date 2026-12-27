@@ -17,7 +17,7 @@
 
 - **The swirl fill** (LSD, Lava Lamp) draws pies as a kaleidoscope: shards in each slice's own colours.
 - **New fill, mushrooms** (Shroomz): bars are toadstools whose cap ends at the value; pies and lines carry the flower of life.
-- The README opens with Nyan Cat, then shows normal and wild themes together.
+- The README has a short intro with Nyan Cat, one gallery of 16 themes (seven new screenshots, standard ones first), and details last.
 
 ## 2026-12-27 — Wild themes, graph styles and a README
 
