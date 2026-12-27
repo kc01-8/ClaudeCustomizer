@@ -23,13 +23,19 @@ line you already have is kept (`--replace-statusline` replaces it).
 Press **→** at the empty prompt, or type `/graphs`: nine charts of the project fill the window. `1` to `9` swap a chart, `0` brings the
 defaults back, **←** or Esc closes. In a folder that is no project, they show disk use, file types and ages.
 
-| Midnight | LSD | Forest |
-|---|---|---|
-| ![Midnight theme](screenshots/midnight.png) | ![LSD theme](screenshots/lsd.png) | ![Forest theme](screenshots/forest.png) |
-| **Shroomz** | **Tokyo Night** | **Vaporwave** |
-| ![Shroomz theme](screenshots/shroomz.png) | ![Tokyo Night theme](screenshots/tokyo.png) | ![Vaporwave theme](screenshots/vaporwave.png) |
-| **Nord** | **80s Corpo** | **Abyss** |
-| ![Nord theme](screenshots/nord.png) | ![80s Corpo theme](screenshots/corpo.png) | ![Abyss theme](screenshots/abyss.png) |
+| Midnight | LSD |
+|---|---|
+| ![Midnight theme](screenshots/midnight.png) | ![LSD theme](screenshots/lsd.png) |
+| **Shroomz** | **Forest** |
+| ![Shroomz theme](screenshots/shroomz.png) | ![Forest theme](screenshots/forest.png) |
+| **Tokyo Night** | **Vaporwave** |
+| ![Tokyo Night theme](screenshots/tokyo.png) | ![Vaporwave theme](screenshots/vaporwave.png) |
+| **80s Corpo** | **Nord** |
+| ![80s Corpo theme](screenshots/corpo.png) | ![Nord theme](screenshots/nord.png) |
+
+**Abyss**
+
+![Abyss theme](screenshots/abyss.png)
 
 Sharp pictures are for Konsole, kitty, Ghostty, iTerm2, WezTerm, foot and Windows Terminal 1.22+; other terminals get the same charts drawn
 with characters. Only Konsole and xterm have been tested. If yours is guessed wrong, set `CLAUDE_GRAPHS` to `kitty`, `iterm`, `sixel` or `text`.
