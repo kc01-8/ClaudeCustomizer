@@ -2,7 +2,7 @@
 // shows through; `quote`, the dark navy of message frames.
 export type Style = {
   ground: 'raised' | 'clear' | 'quote'
-  fill: 'shaded' | 'flat' | 'fade' | 'rainbow' | 'spots' | 'swirl'
+  fill: 'shaded' | 'flat' | 'fade' | 'rainbow' | 'spots' | 'swirl' | 'mushrooms'
   outlines: boolean
 }
 

@@ -81,7 +81,7 @@ export const THEMES: Record<string, Look> = {
   shroomz: {
     name: 'Shroomz', background: '#150c10', text: '#ffeedd', red: '#ff5147', green: '#7ee08a',
     yellow: '#ffc27a', blue: '#8fa2ff', magenta: '#e06bff', cyan: '#6fe0c8',
-    style: { ground: 'clear', fill: 'spots', outlines: false }, scene: 'shrooms',
+    style: { ground: 'clear', fill: 'mushrooms', outlines: false }, scene: 'shrooms',
   },
   nyan: {
     name: 'Nyan Cat', background: '#062a5c', text: '#ffffff', red: '#ff6b78', green: '#4dff6a',

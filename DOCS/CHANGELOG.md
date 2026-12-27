@@ -13,6 +13,12 @@
 
 ---
 
+## 2026-12-27 — Kaleidoscope pies and mushroom charts
+
+- **The swirl fill** (LSD, Lava Lamp) draws pies as a kaleidoscope: shards in each slice's own colours.
+- **New fill, mushrooms** (Shroomz): bars are toadstools whose cap ends at the value; pies and lines carry the flower of life.
+- The README shows normal themes first and the wild ones further down.
+
 ## 2026-12-27 — Wild themes, graph styles and a README
 
 - **Twelve new themes:** LSD, Shroomz, Nyan Cat, Vaporwave, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco, Blackout, Quote Box, Abyss.

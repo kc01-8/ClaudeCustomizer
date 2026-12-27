@@ -111,6 +111,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `Canvas` (`put`, `write`, `text()`, `runs(ground)`), `scaleOf(most, parts, unit)` — round axis numbers; `PLAIN`, `type Colours`, `LEAST`.
 ### hooks/picture.py — the page as a picture, written to the terminal; needs Pillow
 - `which` prints `kitty`, `iterm`, `sixel` or `text`; `draw <file.png> <way>` with the page as JSON on stdin; `clear`.
+- Fills inside `draw`: `coat` (bars), `kaleidoscope` (swirl pies), `flowers` and `mushroom` (mushrooms).
 - `way(env)`, `draw(page, cell) -> Image`, `sixel(image, colours) -> bytes`, `cell_of(tty)` — a character's size in pixels.
 ### hooks/card.tsx — client module (default export); draws one `cardOf`
 ### hooks/walk.py — `walk.py <folder> [seconds]`: JSON of disk use, file types, ages; reads names, sizes and times only

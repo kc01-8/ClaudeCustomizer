@@ -109,7 +109,7 @@ def sixel(image, colours, fill="shaded"):
     chart = Image.new("P", (1, 1))
     chart.putpalette(palette)
     # Colours that run into one another are not among the steps.
-    is_mixed = fill in ("fade", "swirl")
+    is_mixed = fill in ("fade", "swirl", "mushrooms")
     small = image.quantize(256) if is_mixed else image.quantize(palette=chart, dither=0)
     palette = (small.getpalette() + [0] * 768)[:768]
     width, height = small.size
@@ -257,6 +257,79 @@ def draw(page, cell):
                 reach = step * (0.26 if (row + column) % 3 else 0.17)
                 brush.ellipse([x - reach, y - reach, x + reach, y + reach], fill=mix(ink, (255, 255, 255), 0.6))
 
+    def corners(middle, reach, count, turn, inner=None):
+        """A regular shape's corners, or a star's when it has an inner reach."""
+        reaches = [reach] if inner is None else [reach, inner]
+        count *= len(reaches)
+        return [(middle[0] + reaches[at % len(reaches)] * math.cos(turn + at * 2 * math.pi / count),
+                 middle[1] + reaches[at % len(reaches)] * math.sin(turn + at * 2 * math.pi / count)) for at in range(count)]
+
+    def crossed(size, shapes):
+        """Shapes laid over one another, light where an odd number of them meet."""
+        whole = Image.new("1", size)
+        for kind, where in shapes:
+            # Only the part it covers is worked on: a page may have hundreds.
+            across, down = (where[::2], where[1::2]) if kind == "ellipse" else zip(*where)
+            box = (max(0, int(min(across))), max(0, int(min(down))), min(size[0], int(max(across)) + 2), min(size[1], int(max(down)) + 2))
+            if box[0] >= box[2] or box[1] >= box[3]:
+                continue
+            one = Image.new("1", (box[2] - box[0], box[3] - box[1]))
+            moved = [x - box[at % 2] for at, x in enumerate(where)] if kind == "ellipse" else [(x - box[0], y - box[1]) for x, y in where]
+            getattr(ImageDraw.Draw(one), kind)(moved, fill=1)
+            whole.paste(ImageChops.logical_xor(whole.crop(box), one), box[:2])
+        return whole.convert("L")
+
+    def kaleidoscope(size, middle, reach):
+        """Two patterns of shards, the same in each twelfth of the circle: one for lighter ones, one for another colour."""
+        twelfth = math.pi / 6
+        light = [("polygon", corners(middle, reach * share, 3, twelfth * turn + shift)) for share, shift in ((1.25, 0), (0.8, twelfth / 2), (0.42, 0)) for turn in range(4)]
+        dark = [("polygon", corners(middle, reach * share, 6, shift, reach * share * 0.45)) for share, shift in (
+            (1.1, 0), (1.1, twelfth), (0.72, twelfth / 2), (0.72, twelfth * 1.5), (0.36, 0), (0.36, twelfth))]
+        return crossed(size, light), crossed(size, dark)
+
+    def flowers(size, middle, reach):
+        """The flower of life: circles on a grid of triangles, each through the middles of its neighbours."""
+        rows, columns = int(size[1] / reach / 0.866) + 3, int(size[0] / reach) + 3
+        shapes = []
+        for row in range(-rows, rows + 1):
+            for column in range(-columns, columns + 1):
+                x, y = middle[0] + (column + row % 2 / 2) * reach, middle[1] + row * reach * 0.866
+                if -reach < x < size[0] + reach and -reach < y < size[1] + reach:
+                    shapes.append(("ellipse", [x - reach, y - reach, x + reach, y + reach]))
+        return crossed(size, shapes)
+
+    def tinted(layer, colour, mask, strength, within):
+        layer.paste(colour, (0, 0, *layer.size), ImageChops.multiply(mask.point(lambda value: round(value * strength)), within))
+
+    def mushroom(size, hue, is_lying):
+        """A toadstool as tall as its bar: the top of the cap is the value. Returns it with its outline as alpha."""
+        wide, tall = size
+        cap = min(tall, round(wide * (0.95 if is_lying else 0.68)))
+        plant = Image.new("RGBA", size)
+        brush = ImageDraw.Draw(plant)
+        # A lying one is mostly stem, so that carries the colour.
+        flesh = mix(mix(ink, (255, 240, 215), 0.7), hue, 0.62 if is_lying else 0.3)
+        stem = wide * (0.25 if is_lying else 0.21)
+        if tall > cap:
+            brush.polygon([(wide / 2 - stem * 0.8, cap * 0.7), (wide / 2 + stem * 0.8, cap * 0.7), (wide / 2 + stem * 1.15, tall), (wide / 2 - stem * 1.15, tall)], fill=flesh)
+            brush.polygon([(wide / 2 + stem * 0.25, cap * 0.7), (wide / 2 + stem * 0.8, cap * 0.7), (wide / 2 + stem * 1.15, tall), (wide / 2 + stem * 0.45, tall)], fill=mix(flesh, mix(hue, ground, 0.35), 0.6))
+        lip = cap * 0.16
+        dome = Image.new("L", size, 0)
+        shaper = ImageDraw.Draw(dome)
+        shaper.pieslice([0, 0, wide - 1, (cap - lip) * 2], 180, 360, fill=255)
+        shaper.ellipse([0, cap - lip * 2, wide - 1, cap - 1], fill=255)
+        skin = Image.new("RGBA", size, (*hue, 255))
+        skin.paste(shaded(size, mix(hue, (255, 255, 255), 0.18), mix(hue, ground, 0.3)).crop((0, 0, wide, tall)) if tall <= cap * 1.2
+                   else shaded((wide, cap), mix(hue, (255, 255, 255), 0.18), mix(hue, ground, 0.3)), (0, 0))
+        painter = ImageDraw.Draw(skin)
+        for x, y, reach in ((0.5, 0.3, 0.11), (0.24, 0.56, 0.085), (0.77, 0.58, 0.09), (0.5, 0.74, 0.06), (0.33, 0.24, 0.045), (0.69, 0.26, 0.05), (0.08, 0.8, 0.05), (0.93, 0.82, 0.045)):
+            painter.ellipse([(x - reach) * wide, y * cap - reach * wide * 0.8, (x + reach) * wide, y * cap + reach * wide * 0.8], fill=(255, 250, 240, 255))
+        plant.paste(skin, (0, 0), dome)
+        return plant
+
+    nearby = {colours[one]: colours[other] for one, other in (
+        ("red", "yellow"), ("yellow", "red"), ("green", "yellow"), ("cyan", "green"), ("blue", "cyan"), ("magenta", "blue"))}
+
     def coat(box, size, hue, across):
         """What a bar is filled with, in the way of the look."""
         if fill == "swirl":
@@ -282,8 +355,12 @@ def draw(page, cell):
             return pen.rectangle([x0, y0, max(x0 + 1, x1 - 1), max(y0, y1 - 1)], fill=hue)
 
         def paint(layer, _, __):
+            if fill == "mushrooms":
+                plant = mushroom(layer.size[::-1] if across else layer.size, hue, across)
+                plant = plant.transpose(Image.Transpose.ROTATE_270) if across else plant
+                return layer.paste(plant, (0, 0), plant)
             mask = Image.new("L", layer.size, 0)
-            round_by = min(5 * FINE, layer.width // 2, layer.height // 2)
+            round_by = max(0, min(5 * FINE, (min(layer.size) - 3) // 2))
             corners = (False, True, True, False) if across else (True, True, False, False)
             ImageDraw.Draw(mask).rounded_rectangle([0, 0, layer.width - 1, layer.height - 1], round_by, fill=255, corners=corners)
             layer.paste(coat(box, layer.size, hue, across), (0, 0), mask)
@@ -335,6 +412,10 @@ def draw(page, cell):
             fade = Image.new("L", (1, 256))
             fade.putdata([round(130 * (1 - at / 255) ** 1.2 + 14) for at in range(256)])
             fade = fade.resize(layer.size, Image.Resampling.BILINEAR)
+            if fill == "mushrooms":
+                layer.paste(shaded(layer.size, hue, mix(hue, ground, 0.55)), (0, 0), mask)
+                tinted(layer, (255, 250, 240), flowers(layer.size, (layer.width / 2, layer.height), 15 * FINE), 0.3, mask)
+                return brush.line(spots, fill=mix(hue, (255, 255, 255), 0.35), width=round(2.4 * FINE), joint="curve")
             if fill in ("flat", "spots", "swirl", "fade"):
                 box = (left + 1, top - 8, area[2] + 4, foot)
                 layer.paste(coat(box, layer.size, hue, False), (0, 0), mask)
@@ -353,7 +434,7 @@ def draw(page, cell):
     def upright(area, hue, values, names, ticks, unit):
         left, top, right, foot, most = upright_axis(area, max(values), unit, True)
         slot = (right - left) / len(values)
-        thick = min(46, max(2, slot * (0.62 if names else 0.72)))
+        thick = min(64, slot * 0.96) if fill == "mushrooms" else min(46, max(2, slot * (0.62 if names else 0.72)))
         peak = values.index(max(values))
         for at, value in enumerate(values):
             x = left + (at + 0.5) * slot
@@ -382,7 +463,7 @@ def draw(page, cell):
             x = round(left + value / steps[-1] * (right - left))
             pen.line([x, y0, x, foot], fill=grid)
         slot = (foot - y0 - 3) / len(items)
-        thick = min(24, slot * 0.66)
+        thick = min(30, slot * 0.96) if fill == "mushrooms" else min(24, slot * 0.66)
         for at, item in enumerate(items):
             y = y0 + (at + 0.5) * slot
             end = left + item["value"] / steps[-1] * (right - left)
@@ -412,20 +493,27 @@ def draw(page, cell):
                 brush.pieslice([left, top, right, foot], start, end, fill=colour)
                 ends.append(start)
                 start = end
-            if fill in ("spots", "swirl"):
+            if fill in ("spots", "swirl", "mushrooms"):
                 disc = Image.new("L", layer.size, 0)
                 ImageDraw.Draw(disc).ellipse([left, top, right, foot], fill=255)
                 if fill == "spots":
                     spotted = layer.copy()
                     dots(spotted, max(14, round(across / 9)))
                     layer.paste(spotted, (0, 0), disc)
+                elif fill == "swirl":
+                    # Each slice is cut into shards of its own colour, a light one and the colour next to it.
+                    light, other = kaleidoscope(layer.size, centre, across / 2 * FINE)
+                    beside, start = layer.copy(), -90.0
+                    turner = ImageDraw.Draw(beside)
+                    for item, colour in zip(items, inks):
+                        end = start + item["value"] / total * 360
+                        turner.pieslice([left, top, right, foot], start, end, fill=mix(colour, nearby.get(colour, colour), 0.62))
+                        start = end
+                    layer.paste(beside, (0, 0), ImageChops.multiply(other, disc))
+                    tinted(layer, (255, 255, 255), light, 0.38, disc)
                 else:
-                    # A spiral of lighter bands over the slices, which keep their own colours.
-                    small = Image.new("L", (across_by := 150, across_by))
-                    small.putdata([
-                        95 if math.sin(math.atan2(row - 75, column - 75) * 3 + math.hypot(row - 75, column - 75) / 5) > 0 else 0
-                        for row in range(across_by) for column in range(across_by)])
-                    layer.paste((255, 255, 255), (0, 0, *layer.size), ImageChops.multiply(disc, small.resize(layer.size, Image.Resampling.BICUBIC)))
+                    tinted(layer, (255, 250, 240), flowers(layer.size, centre, across / 6 * FINE), 0.42, disc)
+                    tinted(layer, ground, flowers(layer.size, centre, across / 2 * FINE), 0.3, disc)
             for turn in ends if len(items) > 1 and outlines else []:
                 reach = across / 2 * FINE + FINE
                 tip = (centre[0] + reach * math.cos(math.radians(turn)), centre[1] + reach * math.sin(math.radians(turn)))

@@ -6,7 +6,7 @@ export type Look = { name: string; background: string; text: string; style?: Sty
 export const PLAIN_STYLE: Style = { ground: 'raised', fill: 'shaded', outlines: true }
 export const STYLES = {
   ground: ['raised', 'clear', 'quote'],
-  fill: ['shaded', 'flat', 'fade', 'rainbow', 'spots', 'swirl'],
+  fill: ['shaded', 'flat', 'fade', 'rainbow', 'spots', 'swirl', 'mushrooms'],
   outlines: [true, false],
 } as const
 // The ground message-frames draws quoted words on.
