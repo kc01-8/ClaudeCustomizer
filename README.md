@@ -1,3 +1,5 @@
+[deployed with docs-system for agentic hyperfast living documentation](https://github.com/kc01-8/docs-system)
+
 # Claude Customizer
 
 Themes, live graphs and a little animated companion for [Claude Code](https://claude.com/claude-code).
