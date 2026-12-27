@@ -2,7 +2,7 @@
 
 Themes, live graphs, a project panel and a small animated companion for [Claude Code](https://claude.com/claude-code) in the terminal.
 
-![The graphs page in the Midnight theme](screenshots/midnight.png)
+![Nyan Cat flying behind the graphs page](screenshots/nyan.gif)
 
 ## Install
 
@@ -23,11 +23,13 @@ line you already have is kept (`--replace-statusline` replaces it).
 Press **→** at the empty prompt, or type `/graphs`: nine charts of the project fill the window. `1` to `9` swap a chart, `0` brings the
 defaults back, **←** or Esc closes. In a folder that is no project, they show disk use, file types and ages.
 
-| Forest | Tokyo Night |
-|---|---|
-| ![Forest theme](screenshots/forest.png) | ![Tokyo Night theme](screenshots/tokyo.png) |
-| **Nord** | **80s Corpo** |
-| ![Nord theme](screenshots/nord.png) | ![80s Corpo theme](screenshots/corpo.png) |
+| Midnight | LSD | Forest |
+|---|---|---|
+| ![Midnight theme](screenshots/midnight.png) | ![LSD theme](screenshots/lsd.png) | ![Forest theme](screenshots/forest.png) |
+| **Shroomz** | **Tokyo Night** | **Vaporwave** |
+| ![Shroomz theme](screenshots/shroomz.png) | ![Tokyo Night theme](screenshots/tokyo.png) | ![Vaporwave theme](screenshots/vaporwave.png) |
+| **Nord** | **80s Corpo** | **Abyss** |
+| ![Nord theme](screenshots/nord.png) | ![80s Corpo theme](screenshots/corpo.png) | ![Abyss theme](screenshots/abyss.png) |
 
 Sharp pictures are for Konsole, kitty, Ghostty, iTerm2, WezTerm, foot and Windows Terminal 1.22+; other terminals get the same charts drawn
 with characters. Only Konsole and xterm have been tested. If yours is guessed wrong, set `CLAUDE_GRAPHS` to `kitty`, `iterm`, `sixel` or `text`.
@@ -49,16 +51,6 @@ Most bring an animated scene that plays in the empty parts of the window, and be
 
 Press `c` on a theme to customize it: darker or lighter, softer or stronger, cooler or warmer. You can also choose what the graphs sit on
 (raised, see-through or the dark quote box), how charts are filled (shaded, flat, fade, rainbow, spots, swirl or mushrooms) and whether they have outlines.
-
-### The wild ones
-
-![Nyan Cat flying behind the graphs page](screenshots/nyan.gif)
-
-| LSD | Shroomz |
-|---|---|
-| ![LSD theme](screenshots/lsd.png) | ![Shroomz theme](screenshots/shroomz.png) |
-| **Vaporwave** | **Abyss** |
-| ![Vaporwave theme](screenshots/vaporwave.png) | ![Abyss theme](screenshots/abyss.png) |
 
 ## Also inside
 
