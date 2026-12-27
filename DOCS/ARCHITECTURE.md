@@ -44,7 +44,7 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 
 | Link | Contract |
 |---|---|
-| `scripts/statusline.sh` → `hover-help` `segmentsOf` | Parts joined by ` │ `, with the words `ctx `, `5h `, `week ` |
+| `scripts/statusline.sh` → `hover-help` `segmentsOf` | Parts joined by ` │ `, with the words `ctx `, `5h `, `week `, `spend `, `api ` |
 | `project-look` → `hover-help`, `project-panel` | Published state `project-look`/`shades`; readers fall back when absent |
 | `DOCS/` format → `project-panel` `docs.ts` | See §4 |
 | `notify` → `scripts/notify.sh` | `notify.json` in the config folder; names and values as in `settings.ts` |
@@ -95,6 +95,9 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   folders and scripts, merges `statusLine`, `hooks.Stop`, `hooks.Notification` and `tui`, then appends the docs rules.
 - **Status line:** Claude Code JSON on stdin → `statusline.sh` (`jq`, `git`, `usage-promos.json`) → one ANSI
   row → `hover-help` strips colours, splits with `segmentsOf`, redraws with explanations.
+- **Usage:** Claude Code passes `rate_limits` for plans and gateways, and an estimated `cost` for everyone, but not which plan it is. So
+  `claude auth status --json` (50 ms) is asked, only while a promotion is on or there is a cost and no limits. The cost shows only when
+  `is_billed`. `add_up` keeps one file per day and session in `~/.claude/api-costs/`, so sessions never write over each other.
 - **Look:** Claude calls `set_look` → `problemWith` (or the user types `/look <theme>` → `THEMES`) → `codesFor` → `tty.py` writes OSC codes to the terminal →
   saved in the store → `shades` published. `session.end` sends `RESET`.
 - **Styles and scenes:** a look may have `style` (`ground`, `fill`, `outlines`; absent means `PLAIN_STYLE`) and `scene`, a key of `SCENES`.
@@ -155,6 +158,7 @@ No network calls anywhere in the setup. On the installed machine:
 |---|---|
 | `~/.claude/backups/claude-terminal-<time>/` | What the installer replaced. Not cleaned up |
 | `CLAUDE_PLUGIN_DATA/images/` (inline-images) | Full-size copies of pasted images, mode 0600; those over 14 days old go when the next image is drawn |
+| `~/.claude/api-costs/<day>.<session>` | `<spent that day> <session total>` in dollars, only where use is billed. Not cleaned up |
 | `~/.claude/notify.json` | Notification settings; absent until `/notify` changes one |
 | Each mod's `$.store` | On/off switches, looks, effects, characters |
 
@@ -178,6 +182,9 @@ and can be rebuilt (§8).
 - **`tty.py` is Linux only** (`/proc`, `/dev/pts`). Looks were only tested in Konsole.
 - **`notify.sh` detects focus only with `WINDOWID` and `xprop`** (X11). Without them it notifies every time.
 - **`notify-send` can crash** when its desktop session bus closes while it sends, as in a test window being shut. Put a stand-in on `PATH` in such tests.
+- **API cost is an estimate** at list prices, and covers this computer only. Usage credits spent past a plan's limit are not passed to
+  status lines at all; `/usage` shows them.
+- **Whether a Team or Enterprise organization joined in time for a promotion** cannot be seen here, so its seats are taken to qualify.
 - **The sun's hours are a guess** from the date and whether the time zone's clocks change in July or January; no location is used.
 - **The companion sees only Claude's own commits,** not those made elsewhere; the theme sees both. The `/buddy` pet is Claude Code's own and cannot be changed.
 - **`statusline.sh` uses GNU `date -d`**, and `inline-images` opens files with `xdg-open`; neither suits macOS.

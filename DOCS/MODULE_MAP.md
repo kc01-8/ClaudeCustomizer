@@ -20,10 +20,11 @@ register module). `$` is Claude Code's `EngineInterface`.
 
 ### statusline.sh — status line; Claude Code JSON on stdin, one ANSI row out
 - `meter(label, percent, width)` — bar and number; yellow from 60%, red from 80%.
+- `signed_in`, `is_billed`, `add_up` (sets `today`, `month`), `dollars(amount)` — what kind of account it is, and what use cost.
 - `row(width)` — the whole row; drawn again with width 0 when it does not fit `COLUMNS`.
 
 ### notify.sh — `Stop` / `Notification` hook; `notify-send` popup and sound as `notify.json` says; event `Test` always shows one
-### usage-promos.json — list of `{label, start, end, source}`, ISO UTC times
+### usage-promos.json — list of `{label, start, end, plans, accountsBefore, source}`, ISO UTC times; `plans` as `claude auth status` names them
 
 ## mods/companion/ — animated character by the prompt
 

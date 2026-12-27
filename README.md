@@ -58,7 +58,7 @@ Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Pres
 - **Companion** (`/companion on`, `/companion off`): a tiny Claude that acts out what Claude is doing.
 - **Hover help:** point at a tool call or the status line to have it explained.
 - **Inline images:** pasted pictures show in the chat.
-- **Status line:** folder, branch, model, context and usage.
+- **Status line:** folder, branch, model, context, and your plan's limits or, with an API key, what you spent.
 - **Notifications** when Claude finishes or needs you; `/notify` to turn off or customize.
 - **docs-system:** skills that keep a project's docs up to date.
 

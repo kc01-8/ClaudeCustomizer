@@ -74,3 +74,11 @@ test('the status line takes the colours of the look that is on', async ($, on) =
   expect(drawn).toContain('"magenta"')
   await line.unmount()
 })
+
+test('API costs and spend limits are explained as what they are', async () => {
+  const [, , , api] = segmentsOf('p │ Opus │ ctx 12% │ api $1.10 · $3.10 today · $41.00 Dec') ?? []
+  expect(api?.about).toContain('bill may differ')
+  const spend = segmentsOf('p │ Opus │ ctx 12% │ spend ███░ 84% $42.00/$50.00 Jan 6')?.[3]
+  expect(spend?.color).toBe('red')
+  expect(spend?.about).toContain('84%')
+})

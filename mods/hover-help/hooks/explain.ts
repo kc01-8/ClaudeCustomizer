@@ -115,8 +115,8 @@ export type Segment = { text: string; color?: 'cyan' | 'magenta' | 'green' | 'ye
 const levelOf = (used: number) => (used >= 80 ? 'red' : used >= 60 ? 'yellow' : 'green') as Segment['color']
 const usedIn = (part: string) => Number(/(\d+)%/.exec(part)?.[1] ?? NaN)
 
-// The row scripts/statusline.sh prints: folder │ branch? │ model │ ctx, then plan
-// usage once it is known. Undefined for a row of any other make.
+// The row scripts/statusline.sh prints: folder │ branch? │ model │ ctx, then the
+// usage the account has, once it is known. Undefined for a row of any other make.
 export const segmentsOf = (output: string): Segment[] | undefined => {
   // eslint-disable-next-line no-control-regex
   const parts = output.replace(/\x1b\[[0-9;]*m/g, '').trim().split(' │ ')
@@ -145,13 +145,26 @@ export const segmentsOf = (output: string): Segment[] | undefined => {
       return {
         text,
         color: levelOf(used),
-        about: `5-hour limit: ${used}% used, and the time it resets. There is no separate daily limit.`,
+        about: `5-hour limit: ${used}% used, and the time it resets.${used >= 100 ? ' Past it, only usage credits keep Claude going, if you have them on.' : ''}`,
       }
     if (text.startsWith('week '))
       return {
         text,
         color: levelOf(used),
         about: `Weekly limit: ${used}% used, and the day it resets. Shared with the Claude apps. /usage shows more.`,
+      }
+
+    if (text.startsWith('spend '))
+      return {
+        text,
+        color: levelOf(used),
+        about: `Spend limit: ${used}% of what your organization's gateway allows you is used, and the day it resets. The dollars are an estimate.`,
+      }
+    if (text.startsWith('api '))
+      return {
+        text,
+        color: 'green',
+        about: 'API cost: this session, then all sessions on this computer today and this month. Estimated from list prices; your bill may differ.',
       }
 
     return { text, color: 'yellow', about: 'Promotion: usage counts half as much, so the bars fill half as fast.' }

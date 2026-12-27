@@ -38,6 +38,7 @@ starting, claim what you take, and don't duplicate.
 | Test Weather theme: clear when tests pass, a storm when they fail | 🚧 built, to check | kc / main | `project-look` |
 | Buddy reactions to commits, pushes, tests and night | 🚧 built, to check | kc / main | In `companion` |
 | Notification settings: turn them on or off and customize them with `/notify` | 🚧 built, to check | kc / main | New mod `notify` and `scripts/notify.sh` |
+| Usage in the status line for any plan or account, and API costs | 🚧 built, to check | kc / main | `scripts/statusline.sh`; API side tested with stand-in accounts |
 | README with screenshots | 🚧 built, to check | kc / main | On GitHub |
 | Side panel: long lines wrap | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | Remove the expired 2x promotion | 🔲 | — | Ends 2027-01-04 UTC; `scripts/usage-promos.json`. Harmless if left |

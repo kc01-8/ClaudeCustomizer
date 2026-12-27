@@ -17,7 +17,7 @@ All real documentation lives in **`DOCS/`** — keep it current as you work.
 ## Hard rules (see ARCHITECTURE.md for detail)
 1. **This repo is the source; `~/.claude` holds copies.** Edit here, never the installed copies: a reinstall replaces them.
 2. **Mods never import from one another**, and each must work alone. Shared data goes through plugin state with a fallback.
-3. **`scripts/statusline.sh` and `segmentsOf` in `mods/hover-help/hooks/explain.ts` change together.** Keep ` │ `, `ctx `, `5h `, `week `.
+3. **`scripts/statusline.sh` and `segmentsOf` in `mods/hover-help/hooks/explain.ts` change together.** Keep ` │ `, `ctx `, `5h `, `week `, `spend `, `api `.
 4. **Hooks pass events on with `next(e)`** unless the mod owns that event, and ignore subagents (`e.agentId`).
 5. **`install.py` must stay safe on someone else's machine:** back up before replacing, merge settings, keep their status line by default.
 6. **Do not edit `docs-system/` here.** It is a copy of a separate repo; change the original, then copy it in.

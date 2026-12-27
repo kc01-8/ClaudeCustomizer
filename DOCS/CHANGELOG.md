@@ -13,6 +13,13 @@
 
 ---
 
+## 2026-12-27 — Usage that fits any account
+
+- **The status line shows what the account really has:** a plan's 5-hour and weekly limits, the spend limit of a company gateway, or the cost
+  where use is billed (API key, Bedrock, Vertex, Foundry, usage-based Enterprise): this session, today and this month.
+- **A subscriber's cost estimate is never shown as a charge,** and the 2x promotion only shows to accounts that get it.
+- `usage-promos.json` entries take `plans` and `accountsBefore`. New folder `~/.claude/api-costs/` where use is billed.
+
 ## 2026-12-27 — MIT licence
 
 - The repo is under the MIT licence (`LICENSE`), the same as docs-system.

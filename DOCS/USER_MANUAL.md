@@ -34,7 +34,8 @@ rebuilds the zip.
 ## Part III — What you see
 
 - **Status line:** folder, git branch (`*` means uncommitted changes), model, context used, 5-hour and weekly
-  usage with reset times, and any usage promotion. Usage turns yellow at 60% and red at 80%. In a narrow window
+  usage with reset times, and any usage promotion your account gets. With an API key or a cloud provider it shows the
+  estimated cost instead: this session, today and this month on this computer. Behind a company gateway, your spend limit. Usage turns yellow at 60% and red at 80%. In a narrow window
   the bars go and the numbers stay.
 - **Hovering** over a tool call or part of the status line explains it in plain words.
 - **Frames:** teal for you, yellow for Claude's answers, orange when Claude asks something, red for errors.
