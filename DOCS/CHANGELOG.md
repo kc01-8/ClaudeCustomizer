@@ -13,6 +13,11 @@
 
 ---
 
+## 2026-12-26 — Standard themes
+
+- **`/look <theme>` puts on a built-in theme:** midnight, forest, ember, orchid or slate (`THEMES` in the new
+  `project-look/hooks/themes.ts`). `/look themes` lists them.
+
 ## 2026-12-26 — Docs system initialized
 
 - Scaffolded `DOCS/` (ARCHITECTURE, MODULE_MAP, USER_MANUAL, CHANGELOG, ROADMAP) and `CLAUDE.md`

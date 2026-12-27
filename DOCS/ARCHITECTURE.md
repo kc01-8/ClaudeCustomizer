@@ -47,7 +47,7 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 | `DOCS/` format → `project-panel` `docs.ts` | See §4 |
 
 Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in sibling files (`explain.ts`,
-`look.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `kind.ts`), where most tests aim.
+`look.ts`, `themes.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `kind.ts`), where most tests aim.
 
 ---
 
@@ -68,6 +68,8 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 ## 4. Conventions
 
 - **Every hook that does not own its event returns `next(e)`**, or other mods and Claude Code itself lose it.
+- **Pass `$` only to functions declared at the top level of a file.** Claude Code refuses to load a module that
+  passes it to one defined inside `register`; hand over state such as the folder as arguments.
 - **Subagents are ignored** by turn and tool tracking: check `e.agentId === undefined`.
 - **Validators return a sentence, or `undefined` when fine.** The sentence goes to Claude as a tool `deny`,
   so it must say how to fix the problem.
@@ -88,7 +90,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   folders and scripts, merges `statusLine`, `hooks.Stop`, `hooks.Notification` and `tui`, then appends the docs rules.
 - **Status line:** Claude Code JSON on stdin → `statusline.sh` (`jq`, `git`, `usage-promos.json`) → one ANSI
   row → `hover-help` strips colours, splits with `segmentsOf`, redraws with explanations.
-- **Look:** Claude calls `set_look` → `problemWith` → `codesFor` → `tty.py` writes OSC codes to the terminal →
+- **Look:** Claude calls `set_look` → `problemWith` (or the user types `/look <theme>` → `THEMES`) → `codesFor` → `tty.py` writes OSC codes to the terminal →
   saved in the store → `shades` published. `session.end` sends `RESET`.
 - **Effect:** `set_effect` → `problemWithEffect` → `motes.tsx` draws `motesAt(tick)` in the `Underlay`, 5 fps.
 - **Companion:** turn and tool events → `activityOf` → `scene` atom → `body.tsx` beside the prompt, 3 fps.
@@ -144,7 +146,7 @@ and can be rebuilt (§8).
 No build step. All commands run from the repo root.
 
 ```bash
-# Check and test every mod (26 tests on 2026-12-26)
+# Check and test every mod (28 tests on 2026-12-26)
 for m in mods/*; do claude plugin validate "$m" && claude plugin test "$m" || echo "FAILED $m"; done
 
 # Script syntax

@@ -74,6 +74,8 @@ register module). `$` is Claude Code's `EngineInterface`.
 ### hooks/look.ts
 - `type Look`, `NAMES` (six colour names), `contrast(a, b)`.
 - `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`.
+### hooks/themes.ts
+- `THEMES: Record<string, Look>` — midnight, forest, ember, orchid, slate; the key is the `/look` word.
 ### hooks/effect.ts
 - `MOTIONS`, `AMOUNTS`, `type Layer`, `type Effect`, `type Mote`.
 - `upgraded(input)` — old stored format to new. `problemWithEffect(input)`.
@@ -101,6 +103,8 @@ register module). `$` is Claude Code's `EngineInterface`.
 ## Extension points
 
 - **New mod:** add a folder under `mods/`; `install.py` copies every one it finds.
+- **New theme:** add an entry to `THEMES`; the command list and the readability test pick it up (the test also
+  checks the count).
 - **New promotion:** add an entry to `scripts/usage-promos.json`; the first one now active is shown.
 - **New explanations:** `TOOLS` and `COMMANDS` in `hover-help/hooks/explain.ts`; the tables of the same names in
   `companion/hooks/activity.ts` choose the companion's mood.

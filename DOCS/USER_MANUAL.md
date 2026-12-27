@@ -52,6 +52,8 @@ rebuilds the zip.
 |---|---|
 | `/roadmap` | Opens the project panel |
 | `/companion on`, `off`, `claude` | Shows or hides the character; `claude` brings back the usual one |
+| `/look midnight`, `forest`, `ember`, `orchid`, `slate` | Puts on a standard theme and remembers it for this folder; turns looks back on if they were off |
+| `/look themes` | Lists the standard themes |
 | `/look on`, `off` | Turns colours and effects on or off everywhere |
 | `/look reset` | Forgets this folder's look and effect |
 | `/look effects on`, `/look effects off` | Turns only the animation on or off |

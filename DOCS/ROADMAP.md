@@ -26,6 +26,7 @@ starting, claim what you take, and don't duplicate.
 ## Mods & scripts
 | Item | Status | Owner | Notes |
 |------|--------|-------|-------|
+| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. Five built-in colour themes in `project-look` |
 | Remove the expired 2x promotion | 🔲 | — | Ends 2027-01-04 UTC; `scripts/usage-promos.json`. Harmless if left |
 
 ## Infra / dev

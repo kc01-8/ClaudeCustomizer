@@ -5,6 +5,7 @@ import { AMOUNTS, MOTIONS, problemWithEffect, upgraded } from './effect'
 import type { Effect } from './effect'
 import { codesFor, NAMES, problemWith, RESET, shadesOf } from './look'
 import type { Look } from './look'
+import { THEMES } from './themes'
 
 const shades = atom({ plugin: 'project-look', key: 'shades' } as const, null)
 
@@ -14,6 +15,13 @@ const publish = ($: EngineInterface, look: Look | undefined) =>
 const print = async ($: EngineInterface, codes: string) => {
   const ran = await $.process.run(['python3', '-I', `${$.plugin.root}/hooks/tty.py`], { stdin: codes })
   if (ran.exitCode !== 0) throw new Error(ran.stderr.trim())
+}
+
+// Colours the tab and remembers the look for the folder.
+const wear = async ($: EngineInterface, folder: string, look: Look) => {
+  await print($, codesFor(look))
+  await $.store.set(`look:${folder}`, look)
+  await publish($, look)
 }
 
 const keptEffect = async ($: EngineInterface, folder: string) => {
@@ -40,7 +48,7 @@ export const register: Register = on => {
       isMine = true
       await $.command.register({
         name: 'look',
-        description: 'Terminal colours and effects: /look off, on, reset, effects off, effects on',
+        description: `Terminal colours and effects: /look ${Object.keys(THEMES).join(', ')}, off, on, reset, effects off, effects on`,
       })
       await $.tool.register({
         name: 'set_look',
@@ -139,10 +147,8 @@ export const register: Register = on => {
     const look = Object.fromEntries(
       ['name', 'background', 'text', ...NAMES].map(key => [key, input[key]]),
     ) as Look
-    await print($, codesFor(look))
-    await $.store.set(`look:${cwd}`, look)
+    await wear($, cwd, look)
     ground = look.background
-    await publish($, look)
     $.ui.invalidate('ui.render')
 
     return { result: `The terminal now has the look "${look.name}".` }
@@ -232,7 +238,22 @@ export const register: Register = on => {
       }
     }
 
-    return { text: 'Use /look off, /look on, /look reset, /look effects off or /look effects on. Or ask Claude for the look you want.' }
+    const theme = Object.hasOwn(THEMES, asked) ? THEMES[asked] : undefined
+    if (theme !== undefined) {
+      await wear($, cwd, theme)
+      ground = theme.background
+      // Asking for a theme turns looks back on, and with them this folder's effect.
+      if ((await $.store.get('off')) === true) {
+        await $.store.delete('off')
+        if ((await $.store.get('still')) !== true) effect = await keptEffect($, cwd)
+      }
+      $.ui.invalidate('ui.render')
+
+      return { text: `The ${theme.name} theme is on, and remembered for this folder.` }
+    }
+    if (asked === 'themes') return { text: `Themes: ${Object.keys(THEMES).join(', ')}. Put one on with /look <theme>.` }
+
+    return { text: 'Use /look themes to list the themes, /look <theme>, /look off, /look on, /look reset, /look effects off or /look effects on. Or ask Claude for the look you want.' }
   })
 
   // The colours belong to the tab, so give them back when Claude leaves it.
