@@ -6,6 +6,7 @@ Themes, live graphs, a project panel and a small animated companion for [Claude 
 
 ## Install
 
+
 Made on Linux with Claude Code 2.1.358. Needs `git`, `jq`, `bash` 4+, `python3` with Pillow, and `notify-send` and `xprop` for notifications.
 
 ```bash
