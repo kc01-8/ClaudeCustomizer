@@ -1,10 +1,17 @@
 import { CAT, STAR } from './nyan'
 import type { Effect } from './effect'
+import { sceneAt } from './sky'
+import { sceneIn } from './weather'
+import { worldAt } from './world'
 
 const still = (...sprites: string[]) => sprites.map(sprite => [sprite])
 
 // The animated backgrounds themes bring along, by the name a look carries.
 export const SCENES: Record<string, Effect> = {
+  // As at noon, half grown, and in fine weather; living.ts draws them as they are now.
+  sky: sceneAt(new Date(2026, 2, 21, 12)),
+  world: worldAt(40),
+  weather: sceneIn('clear'),
   stars: {
     name: 'Night sky',
     layers: [

@@ -22,7 +22,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `meter(label, percent, width)` — bar and number; yellow from 60%, red from 80%.
 - `row(width)` — the whole row; drawn again with width 0 when it does not fit `COLUMNS`.
 
-### notify.sh — `Stop` / `Notification` hook; `notify-send` popup unless this terminal has focus
+### notify.sh — `Stop` / `Notification` hook; `notify-send` popup and sound as `notify.json` says; event `Test` always shows one
 ### usage-promos.json — list of `{label, start, end, source}`, ISO UTC times
 
 ## mods/companion/ — animated character by the prompt
@@ -36,7 +36,9 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `problemWithCharacter(input) -> string | undefined`.
 ### hooks/activity.ts
 - `activityOf(tool, input) -> {mood, caption}` — what a tool call looks like.
-### hooks/body.tsx — client module (default export); 3 fps, sleeps after 3 idle minutes
+- `feelingAbout(command, ran, isError) -> [mood, caption] | undefined` — commits, pushes and tests. `isNight(date)`.
+### hooks/outcome.ts — same file as in project-look: `testsIn(command, output, isError) -> 'passed' | 'failed' | undefined`, `wordsOf(ran)`
+### hooks/body.tsx — client module (default export); 3 fps, sleeps after 3 idle minutes, 20 seconds at night
 ### types/index.d.ts — `Mood`, `Character`, `Scene`; plugin state `companion`
 
 ## mods/docs-keeper/ — reminds Claude when code changed but DOCS did not
@@ -68,6 +70,13 @@ register module). `$` is Claude Code's `EngineInterface`.
 ### hooks/kind.ts
 - `isSubstantial(text)` — over 320 characters or more than one paragraph. `isQuestion(text)` — ends with `?`.
 
+## mods/notify/ — settings for the desktop notifications
+
+### hooks/register.tsx — command `/notify`, `on|off|test`; `ui.render` Pane `notify`; `ui.close`
+### hooks/settings.ts
+- `USUAL: Settings`, `ROWS` (the pane), `saying(settings, row)`, `stepped(settings, row)`, `settingsFrom(text)`.
+### types/index.d.ts — `Settings`, `Sound`; plugin state `notify` (`shown`)
+
 ## mods/project-look/ — terminal colours and background effects
 
 ### hooks/register.tsx — command `/look …`, tools `set_look`, `set_effect`; `ui.render` Underlay and Pane (the picker and Customize); `ui.focus`, `ui.close`; `session.end` resets
@@ -75,7 +84,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `type Look`, `NAMES` (six colour names), `contrast(a, b)`.
 - `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`; `PLAIN_STYLE`, `STYLES` (every choice of each style part).
 ### hooks/themes.ts
-- `THEMES: Record<key, Look>` — 23 themes. Classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
+- `THEMES: Record<key, Look>` — 26 themes. Living: sunrise, world, weather; classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
   corpo; pure: blackout, quote, abyss; wild: lsd, shroomz, nyan, vaporwave, matrix, doge, hotdog, lavalamp, disco.
 - `PARTS` — the picker's headings, by the first theme under each.
 ### hooks/nyan.py — `which` (kitty or text), `fly` (flies the cat and stars as pictures until stdin closes)
@@ -83,6 +92,17 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `CAT`, `STAR: Pixels` — the pixel art of the Nyan Cat scene.
 ### hooks/scenes.ts
 - `SCENES: Record<name, Effect>` — the animated backgrounds of themes.
+### hooks/living.ts
+- `type Now {at, heat, growth, weather}`, `lookNow(look, now) -> Look`, `sceneNow(name, now) -> Effect` — a look and its scene at this moment.
+### hooks/sky.ts
+- `lightAt(date)`, `sceneAt(date)`, `sunOf(date) -> {rise, noon, set}`; `type Light`, and the art and helpers `weather.ts` shares.
+### hooks/world.ts — `worldAt(growth) -> Effect`
+### hooks/weather.ts — `type Weather`, `WEATHERS`, `weatherAfter(now, tests)`, `sceneIn(weather) -> Effect`
+### hooks/heat.ts — `heatOf(shortstat, untracked) -> 0..1`, `heated(look, heat) -> Look`, `isCommit(before, now)`, `isPush(before, now)`
+### hooks/glow.ts — `type Glow` (`commit`, `push`), `LASTS`, `glowAt(glow, tick, columns, rows, ground, colors) -> {beams, motes}`
+### hooks/burst.tsx — client module (default export); plays one glow, 10 fps
+### hooks/outcome.ts — see companion
+### hooks/pulse.py — argv `folder`; prints `{commit, push, changed, untracked, commits, done}` JSON; read only
 ### hooks/picker.ts
 - `type Choice {key, look}`, `choicesOf(own, saved) -> Choice[]` (themes, then `saved:<name>`, then the project's own look as `own`).
 - `stepFrom(choices, worn, 1 | -1) -> Look`, `ownLookOf(own, worn, saved)`, `isSame(a, b)`, `isTheme(look)`, `currentOf(look)` (a stored older copy of a theme, brought up to date).
@@ -94,6 +114,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 ### hooks/effect.ts
 - `MOTIONS`, `AMOUNTS`, `type Layer`, `type Pixels`, `type Effect`, `type Mote`.
 - `upgraded(input)` — old stored format to new. `problemWithEffect(input)`.
+- `faded(effect, ground, share)`, `mix(color, ground, share)`, `drawnPixels(pixels, tick, left, top, columns, rows)`.
 - `motesAt(effect, ground, tick, columns, rows) -> Mote[]` — deterministic positions, at most 220 cells.
 ### hooks/motes.tsx — client module (default export); 5 fps
 ### hooks/tty.py — writes stdin to the nearest ancestor process's `/dev/pts` terminal

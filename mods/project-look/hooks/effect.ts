@@ -11,6 +11,10 @@ export type Layer = {
   // Only the scenes of themes have these: a pace, and pixel art drawn in place of the sprites.
   speed?: number
   pixels?: Pixels
+  // Where pixel art hangs still, as shares of the window's room for it.
+  at?: [number, number]
+  // Instead of a height: rows above the ground, which is just over the prompt.
+  up?: number
 }
 // Frames of rows of letters, each letter a colour, any other see-through; two rows of pixels fill one of text.
 // The trail is a rainbow flying behind, one colour a band.
@@ -23,6 +27,8 @@ const MOST_COLUMNS = 9
 const MOST_ROWS = 3
 const MOST_CELLS = 220
 const MOST_LOUD_CELLS = 420
+// Rows the prompt and the status line take at the bottom.
+const PROMPT = 6
 // In pixels: how long a rainbow is, one wave of it, one band, and how far it reaches in under the tail.
 const [TRAIL, WAVE, BAND, TUCK] = [64, 8, 3, 8]
 // Characters one cell wide in a terminal font, none that turns into an emoji.
@@ -74,7 +80,7 @@ export const problemWithEffect = (input: Record<string, unknown>): string | unde
   return undefined
 }
 
-const mix = (color: string, ground: string, share: number) =>
+export const mix = (color: string, ground: string, share: number) =>
   `#${[1, 3, 5]
     .map(at => {
       const [a, b] = [color, ground].map(hex => parseInt(hex.slice(at, at + 2), 16)) as [number, number]
@@ -93,7 +99,7 @@ const spread = (i: number, step: number) => (0.5 + i * step) % 1
 const wrap = (value: number, size: number) => ((Math.floor(value) % size) + size) % size
 
 // Pixel art at a place in the window, as half blocks; neighbours of the same colours share one piece of text.
-const drawnPixels = ({ frames, colors, trail }: Pixels, tick: number, left: number, top: number, columns: number, rows: number): Mote[] => {
+export const drawnPixels = ({ frames, colors, trail }: Pixels, tick: number, left: number, top: number, columns: number, rows: number): Mote[] => {
   const frame = frames[tick % frames.length] ?? []
   const wide = frame[0]?.length ?? 0
   const pixelAt = (x: number, y: number): string | undefined => {
@@ -124,6 +130,16 @@ const drawnPixels = ({ frames, colors, trail }: Pixels, tick: number, left: numb
 
   return motes
 }
+
+// The effect with its pixel art faded toward the ground, to go behind charts and their small words.
+export const faded = (effect: Effect, ground: string, share: number): Effect => ({
+  ...effect,
+  layers: effect.layers.map(layer =>
+    layer.pixels && !layer.pixels.trail
+      ? { ...layer, pixels: { ...layer.pixels, colors: Object.fromEntries(Object.entries(layer.pixels.colors).map(([key, color]) => [key, mix(color, ground, share)])) } }
+      : layer,
+  ),
+})
 
 // Where everything is at one tick (five a second). Colours stay muted toward the
 // ground, so an effect is never as strong as the words.
@@ -178,7 +194,9 @@ export const motesAt = (effect: Effect, ground: string, tick: number, columns: n
       }
       if (effect.isLoud) share = Math.min(1, share * 1.9)
       if (share < 0.08) continue
-      const [left, top] = [wrap(x, spanX) - wide, wrap(y, spanY) - tall]
+      const [left, top] = layer.at
+        ? [Math.round(layer.at[0] * (columns - wide)), layer.up === undefined ? Math.round(layer.at[1] * (rows - tall)) : rows - PROMPT - tall - layer.up]
+        : [wrap(x, spanX) - wide, wrap(y, spanY) - tall]
       const hue = n + (effect.isLoud ? Math.floor(tick / 5) : 0)
       const color = mix(layer.colors[hue % layer.colors.length] ?? '#ffffff', ground, share)
       if (layer.pixels) {

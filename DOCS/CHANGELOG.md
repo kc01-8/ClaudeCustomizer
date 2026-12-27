@@ -13,6 +13,17 @@
 
 ---
 
+## 2026-12-27 — Living themes, colours that follow your work, notification settings
+
+- **Three living themes:** Sunrise & Sunset (`/look sunrise`) follows the clock, Growing World (`/look world`) grows a forest with
+  commits and finished roadmap items, Test Weather (`/look weather`) storms when tests fail and shows a rainbow when they pass again.
+- **Every theme reacts to git:** a wave of light on a commit, a rocket on a push, and warmer colours as uncommitted changes pile up.
+  On by default; `/look dynamic off`, or `d` in the picker, stops it.
+- **The companion** cheers a commit, launches a rocket on a push, celebrates passing tests, sits under a rain cloud when they fail,
+  and falls asleep sooner at night. New moods `cheer`, `launch` and `storm`; characters without them use `happy` and `oops`.
+- **New mod `notify`:** `/notify` turns notifications on or off and sets which, when, sounds, quiet hours and how long they stay.
+- Scenes fade behind the graphs page, so that the charts stay readable.
+
 ## 2026-12-27 — A proper Nyan Cat
 
 - **The Nyan Cat scene is pixel art now:** pop-tart body, running paws, waving tail, a longer wavy rainbow and bursting stars.

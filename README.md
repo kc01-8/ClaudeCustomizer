@@ -28,10 +28,16 @@ Restart Claude Code, then type `/look` to pick a theme and press **→** at the 
 | ![Nord theme](screenshots/nord.png) | ![Slate theme](screenshots/slate.png) |
 | **Quote Box** | **80s Corpo** |
 | ![Quote Box theme](screenshots/quote.png) | ![80s Corpo theme](screenshots/corpo.png) |
+| **Sunrise & Sunset**, morning | **Sunrise & Sunset**, evening |
+| ![Sunrise theme](screenshots/sunrise.png) | ![Sunset theme](screenshots/sunset.png) |
+| **Growing World** | **Test Weather** |
+| ![Growing World theme](screenshots/world.png) | ![Test Weather theme](screenshots/weather.png) |
 | **LSD** | **Shroomz** |
 | ![LSD theme](screenshots/lsd.png) | ![Shroomz theme](screenshots/shroomz.png) |
 | **Vaporwave** | **Abyss** |
 | ![Vaporwave theme](screenshots/vaporwave.png) | ![Abyss theme](screenshots/abyss.png) |
+
+Sunrise & Sunset follows your clock, Growing World grows as you commit, and Test Weather storms when tests fail.
 
 Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Press `c` on any theme in `/look` to make your own version.
 
@@ -46,13 +52,14 @@ Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Pres
 <img align="right" width="300" alt="Project panel" src="screenshots/panel.png">
 
 - **Graphs** (**→** or `/graphs`): nine live charts of your project.
+- **Reacts to your work:** a wave of light on a commit, a rocket on a push, warmer colours as uncommitted changes pile up (`/look dynamic off` stops it).
 - **Project panel** (`/roadmap`): roadmap and recent changes.
 - **Message frames** (`/frames on`, `/frames off`): a border around each message.
 - **Companion** (`/companion on`, `/companion off`): a tiny Claude that acts out what Claude is doing.
 - **Hover help:** point at a tool call or the status line to have it explained.
 - **Inline images:** pasted pictures show in the chat.
 - **Status line:** folder, branch, model, context and usage.
-- **Notifications** when Claude finishes or needs you.
+- **Notifications** when Claude finishes or needs you; `/notify` to turn off or customize.
 - **docs-system:** skills that keep a project's docs up to date.
 
 <br clear="right">

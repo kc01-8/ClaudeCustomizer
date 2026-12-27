@@ -21,8 +21,9 @@ const PANE = {
 const begin = async ($: any, on: any) => {
   const printed: string[] = []
   mock.store(on)
+  mock.clock(on)
   on('process.run', (_: unknown, e: any) => {
-    printed.push(String(e.init?.stdin ?? e.stdin))
+    if (JSON.stringify(e).includes('tty.py')) printed.push(String(e.init?.stdin ?? e.stdin))
     return { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
   on('command.register', () => ({ value: { command: 'look' } }))
@@ -40,7 +41,7 @@ const begin = async ($: any, on: any) => {
 
 test('steps go round the ends, and start at an end when nothing is worn', async () => {
   const all = choicesOf(OWN)
-  expect(all.length).toBe(24)
+  expect(all.length).toBe(27)
   expect(stepFrom(all, null, 1)).toEqual(midnight)
   expect(stepFrom(all, null, -1)).toEqual(OWN)
   expect(stepFrom(all, OWN, 1)).toEqual(midnight)

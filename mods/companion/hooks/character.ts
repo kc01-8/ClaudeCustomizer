@@ -4,6 +4,7 @@ export const WIDTH = 13
 export const HEIGHT = 3
 export const MOODS: Mood[] = [
   'idle', 'sleep', 'think', 'work', 'read', 'write', 'run', 'search', 'web', 'agent', 'happy', 'oops', 'ask',
+  'cheer', 'launch', 'storm',
 ]
 
 const EYES = { open: '▛███▜', shut: '█████', left: '▜███▜', right: '▛███▛', cross: 'x███x' }
@@ -79,12 +80,29 @@ export const CLAUDE: Character = {
       pose({ arms: 'up', beside: ['?', '', ''] }), pose({ beside: [' ?', '', ''] }),
       pose({ arms: 'up', beside: ['?', '', ''] }), pose({ eyes: 'shut', beside: [' ?', '', ''] }),
     ],
+    cheer: [
+      pose({ arms: 'up', legs: 'tucked', beside: ['✦ ✧', ' ✦ ', ''] }), pose({ beside: ['✧ ✦', '', ' ✧'] }),
+      pose({ arms: 'up', legs: 'tucked', eyes: 'shut', beside: [' ✦', '✧ ✦', ''] }), pose({ beside: ['✦', ' ✧', '✦'] }),
+    ],
+    launch: [
+      pose({ eyes: 'right', beside: ['', ' ▲', ' █'] }), pose({ eyes: 'right', beside: ['', ' ▲', ' █'] }),
+      pose({ eyes: 'right', beside: [' ▲', ' █', ' *'] }), pose({ eyes: 'right', beside: [' █', ' *', ' ·'] }),
+      pose({ arms: 'up', eyes: 'right', beside: [' *', ' ·', ''] }), pose({ arms: 'up', legs: 'tucked', beside: ['✦', '', ''] }),
+      pose({ arms: 'up', beside: ['✧ ✦', '', ''] }), pose({ arms: 'up', legs: 'tucked', beside: [' ✧', '', ''] }),
+    ],
+    storm: [
+      pose({ eyes: 'shut', legs: 'tucked', beside: ['▄█▄', "' '", " ' "] }), pose({ eyes: 'shut', legs: 'tucked', beside: ['▄█▄', " ' ", "' '"] }),
+      pose({ eyes: 'cross', legs: 'tucked', beside: ['▄█▄', ' / ', '/  '] }), pose({ eyes: 'shut', legs: 'tucked', beside: ['▄█▄', "' '", " ' "] }),
+    ],
   },
 }
 
 const BUSY: Mood[] = ['read', 'write', 'run', 'search', 'web', 'agent']
+// A drawn character may lack the newer moods.
+const NEAREST: Partial<Record<Mood, Mood>> = { cheer: 'happy', launch: 'happy', storm: 'oops' }
 export const framesFor = (character: Character, mood: Mood): string[] =>
   character.moods[mood] ??
+  character.moods[NEAREST[mood] ?? mood] ??
   (BUSY.includes(mood) ? character.moods.work : undefined) ??
   character.moods[mood === 'work' ? 'think' : 'idle'] ??
   character.moods.idle ?? ['']

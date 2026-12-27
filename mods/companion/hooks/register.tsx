@@ -2,19 +2,41 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Character, Mood, Scene } from '../types'
-import { activityOf } from './activity'
+import { activityOf, feelingAbout, isNight } from './activity'
 import { CLAUDE, HEIGHT, MOODS, problemWithCharacter, WIDTH } from './character'
 
 const REST: Scene = { id: 0, mood: 'idle', caption: '' }
 const scene = atom({ plugin: 'companion', key: 'scene' } as const, REST)
 const character = atom({ plugin: 'companion', key: 'character' } as const, null)
 
-const show = ($: EngineInterface, mood: Mood, caption: string) =>
+const draw = ($: EngineInterface, mood: Mood, caption: string) =>
   update($, scene, now => (now.mood === mood && now.caption === caption ? now : { id: now.id + 1, mood, caption }))
+
+// While a big moment is celebrated, what came next waits here.
+let after: [Mood, string] | undefined
+const show = async ($: EngineInterface, mood: Mood, caption: string) => {
+  if (after) after = [mood, caption]
+  else await draw($, mood, caption)
+}
+const celebrate = async ($: EngineInterface, [mood, caption]: [Mood, string]) => {
+  const isAlready = after !== undefined
+  after = ['think', 'thinking']
+  await draw($, mood, caption)
+  if (isAlready) return
+  $.clock.after(4000, async () => {
+    const next = after ?? ['idle', '']
+    after = undefined
+    await draw($, next[0], next[1])
+  })
+}
 
 // A short reaction, then on to something else unless more has happened since.
 const react = async ($: EngineInterface, mood: Mood, caption: string, ms: number, then: [Mood, string]) => {
-  await show($, mood, caption)
+  if (after) {
+    after = then
+    return
+  }
+  await draw($, mood, caption)
   const { id } = await read($, scene)
   $.clock.after(ms, async () => {
     if ((await read($, scene)).id === id) await show($, then[0], then[1])
@@ -125,7 +147,11 @@ export const register: Register = on => {
     const { mood, caption } = activityOf(e.tool, e as unknown as Record<string, unknown>)
     await show($, mood, caption)
     const ran = await next(e)
-    if (ran.deny !== undefined || ran.isError === true) await react($, 'oops', 'oops', 2500, ['think', 'thinking'])
+    const command = (e as unknown as { command?: unknown }).command
+    const feeling =
+      e.tool === 'Bash' && typeof command === 'string' && ran.deny === undefined ? feelingAbout(command, ran, ran.isError === true) : undefined
+    if (feeling) await celebrate($, feeling)
+    else if (ran.deny !== undefined || ran.isError === true) await react($, 'oops', 'oops', 2500, ['think', 'thinking'])
     else await show($, 'think', 'thinking')
 
     return ran
@@ -146,13 +172,14 @@ export const register: Register = on => {
     if (!isOn || e.surface !== 'terminal' || e.props.maxColumns < WIDTH + 2) return next(e)
     const { Client } = $.ui.resolve(e)
     const { id, mood, caption } = await read($, scene)
+    const isLate = await $.clock.now().then(at => isNight(new Date(at)), () => false)
     const who = (await read($, character)) ?? CLAUDE
 
     return (
       <Client
         key="body"
         module="./body.tsx"
-        props={{ id, mood, caption, character: who }}
+        props={{ id, mood, caption, character: who, isLate }}
         width={WIDTH}
         height={HEIGHT + 1}
       />

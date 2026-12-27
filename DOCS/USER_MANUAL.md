@@ -38,12 +38,14 @@ rebuilds the zip.
   the bars go and the numbers stay.
 - **Hovering** over a tool call or part of the status line explains it in plain words.
 - **Frames:** teal for you, yellow for Claude's answers, orange when Claude asks something, red for errors.
-- **Companion:** thinks, reads, writes and searches along with Claude, and sleeps after three idle minutes. Claude
+- **Companion:** thinks, reads, writes and searches along with Claude, and sleeps after three idle minutes, sooner at night. It celebrates commits, pushes and passing tests. Claude
   can draw a different character for a project if you ask.
 - **Looks and effects:** Claude picks them to suit the project, and they are remembered for the folder. Your own
   colours return when the session ends.
+- **Your work shows:** a commit sends a wave of light across the window, a push launches a rocket, and the colours warm up as
+  uncommitted changes pile up. Three themes go further: Sunrise & Sunset, Growing World and Test Weather.
 - **Pasted images** are drawn in the chat, with a button for the full size.
-- **Notifications** appear when Claude finishes or needs you, unless that terminal has focus.
+- **Notifications** appear when Claude finishes or needs you, unless that terminal has focus. `/notify` changes that.
 - **Docs reminder:** in a project with `DOCS/`, Claude is reminded once per turn if it changed code but no docs.
 
 ## Part IV — Commands
@@ -61,5 +63,8 @@ rebuilds the zip.
 | `/look on`, `off` | Turns colours and effects on or off everywhere |
 | `/look reset` | Forgets this folder's look and effect |
 | `/look effects on`, `/look effects off` | Turns only the animation on or off |
+| `/look dynamic on`, `/look dynamic off` | Whether colours and glows follow commits, pushes and uncommitted changes |
+| `/notify` | Notification settings: which, only after long turns, quiet hours, sounds, message text, how long they stay. Enter changes a row, `t` sends a test |
+| `/notify on`, `off`, `test` | Turns notifications on or off, or sends one now |
 | `/frames on`, `off` | Turns message frames on or off |
 | `/docs-init`, `/docs-check`, `/docs-archive` | Creates, audits and archives a project's docs |

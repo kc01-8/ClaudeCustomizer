@@ -1,0 +1,1 @@
+{ "name": "notify", "version": "0.1.0", "description": "Turns desktop notifications on and off, and sets when and how they come", "types": "./types/index.d.ts" }

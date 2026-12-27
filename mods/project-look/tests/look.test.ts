@@ -18,8 +18,9 @@ test('unreadable or malformed looks are refused, with the reason', async () => {
 test('the tool prints the colours, and the end of the session resets them', async ($, on) => {
   const printed: string[] = []
   mock.store(on)
+  mock.clock(on)
   on('process.run', (_, e) => {
-    printed.push(String((e as { init?: { stdin?: string }; stdin?: string }).init?.stdin ?? (e as { stdin?: string }).stdin))
+    if (JSON.stringify(e).includes('tty.py')) printed.push(String((e as { init?: { stdin?: string }; stdin?: string }).init?.stdin ?? (e as { stdin?: string }).stdin))
     return { value: { exitCode: 0, stdout: '', stderr: '' } } as never
   })
   on('command.register', () => ({ value: { command: 'look' } }) as never)
@@ -37,15 +38,16 @@ test('the tool prints the colours, and the end of the session resets them', asyn
 })
 
 test('every standard theme is readable', async () => {
-  expect(Object.keys(THEMES).length).toBe(23)
+  expect(Object.keys(THEMES).length).toBe(26)
   for (const theme of Object.values(THEMES)) expect(`${theme.name}: ${problemWith(theme)}`).toBe(`${theme.name}: undefined`)
 })
 
 test('/look <theme> colours the tab, is remembered, and turns looks back on', async ($, on) => {
   const printed: string[] = []
   mock.store(on)
+  mock.clock(on)
   on('process.run', (_, e) => {
-    printed.push(String((e as { init?: { stdin?: string }; stdin?: string }).init?.stdin ?? (e as { stdin?: string }).stdin))
+    if (JSON.stringify(e).includes('tty.py')) printed.push(String((e as { init?: { stdin?: string }; stdin?: string }).init?.stdin ?? (e as { stdin?: string }).stdin))
     return { value: { exitCode: 0, stdout: '', stderr: '' } } as never
   })
   on('command.register', () => ({ value: { command: 'look' } }) as never)

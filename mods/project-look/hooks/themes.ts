@@ -58,6 +58,21 @@ export const THEMES: Record<string, Look> = {
     yellow: '#ffe600', blue: '#4d7dff', magenta: '#ff3dff', cyan: '#00f0ff',
     style: { ground: 'clear', fill: 'flat', outlines: false }, scene: 'ticker',
   },
+  sunrise: {
+    name: 'Sunrise & Sunset', background: '#321626', text: '#ffeede', red: '#ff8a7a', green: '#b2dc86',
+    yellow: '#ffc861', blue: '#a5b2ff', magenta: '#ff9fc4', cyan: '#8fdcd6',
+    style: { ground: 'clear', fill: 'fade', outlines: false }, scene: 'sky',
+  },
+  world: {
+    name: 'Growing World', background: '#0b1b14', text: '#eaf4e4', red: '#ff8272', green: '#84de7c',
+    yellow: '#f5d368', blue: '#83bdee', magenta: '#f09ac4', cyan: '#74dcb8',
+    style: { ground: 'clear', fill: 'fade', outlines: false }, scene: 'world',
+  },
+  weather: {
+    name: 'Test Weather', background: '#15242f', text: '#e9f0f5', red: '#f58d88', green: '#97d3a4',
+    yellow: '#ecd28a', blue: '#8bbbe6', magenta: '#cba9e3', cyan: '#86cfd8',
+    style: { ground: 'clear', fill: 'fade', outlines: true }, scene: 'weather',
+  },
   blackout: {
     name: 'Blackout', background: '#000000', text: '#ffffff', red: '#ff4040', green: '#2bff6b',
     yellow: '#ffd800', blue: '#4c8dff', magenta: '#ff4dd8', cyan: '#19e6ff',
@@ -121,4 +136,4 @@ export const THEMES: Record<string, Look> = {
 }
 
 // The first theme of each part of the picker's list.
-export const PARTS: Record<string, string> = { midnight: 'Classic', blackout: 'Pure and see-through', lsd: 'Wild' }
+export const PARTS: Record<string, string> = { midnight: 'Classic', sunrise: 'Living', blackout: 'Pure and see-through', lsd: 'Wild' }

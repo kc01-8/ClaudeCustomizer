@@ -46,6 +46,8 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 | `scripts/statusline.sh` → `hover-help` `segmentsOf` | Parts joined by ` │ `, with the words `ctx `, `5h `, `week ` |
 | `project-look` → `hover-help`, `project-panel` | Published state `project-look`/`shades`; readers fall back when absent |
 | `DOCS/` format → `project-panel` `docs.ts` | See §4 |
+| `notify` → `scripts/notify.sh` | `notify.json` in the config folder; names and values as in `settings.ts` |
+| `outcome.ts` in `project-look` and `companion` | The same file twice: change both |
 
 Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in sibling files (`explain.ts`,
 `look.ts`, `themes.ts`, `picker.ts`, `editor.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `graphs.ts`, `charts.ts`, `kind.ts`), where most tests aim.
@@ -55,7 +57,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 ## 3. Key invariants — singletons, shared state, things you import rather than re-create
 
 - **`$.store`** is each mod's persistent storage. Keys: `off` (companion, message-frames, project-look),
-  `still` (project-look effects off), `character:<folder>`, `look:<folder>`, `own:<folder>` (the project's
+  `still` (project-look effects off), `still-colours` (`/look dynamic off`), `weather:<folder>`, `character:<folder>`, `look:<folder>`, `own:<folder>` (the project's
   own look, set aside when a theme is worn), `effect:<folder>`, `saved` (project-look: the person's own themes, all folders), `graphs:<folder>` (project-panel: the nine picked).
   `<folder>` is `CLAUDE_PROJECT_DIR`, falling back to the session's cwd, because cwd moves with `cd`.
 - **`atom` state** is what redraws the UI: `companion` `scene` and `character`, `project-look` `shades` and `picker`,
@@ -63,7 +65,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 - **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
   `upgraded()` converts effects stored in the first version's format; keep it.
 - **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`, `started`, `walking`, `hidPanel`, `lastTop`, `windowful`),
-  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
+  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`, `painter`, `base`, `painted`, `live`, `isDynamic`, `glow`, `seen`, `timer`, `looking`), `companion` (`after`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
 
 ---
 
@@ -107,6 +109,14 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   and only while nothing moves; otherwise the page is solid, as text or scene cells would show through or punch holes in it.
 - **Updating a theme:** stores hold whole looks, so `currentOf` swaps a stored copy for the present theme by name and background.
   Never change a released theme's name or background, or folders wearing it keep the old one as their own look.
+- **Following the work:** `check` runs `pulse.py` every 20 s and after each Bash call → `live` (heat, growth) → `paint`, which prints
+  `lookNow(base, live)` only if it differs from `painted`. `base` is the look as chosen; the shifted one is never stored or compared.
+  The time counts in steps of five minutes, because new `shades` redraw the graphs. No heat while the picker is open.
+  Commits and pushes are read from the newest reflog lines, so those made outside Claude count; `glow` then replaces the scene for some seconds.
+- **Living themes** are the ones whose colours equal `THEMES.sunrise` or `THEMES.weather`; customized copies keep their own colours but the living scene.
+  The weather comes from `testsIn` on Bash calls and is kept in the store.
+- **Behind the graphs page** pixel scenes are `faded`, or labels cannot be read.
+- **Notifications:** `/notify` writes `notify.json` → `notify.sh` reads it at each hook. How long a turn took is read from the transcript.
 - **Theme picker:** `/look` → `picker` atom `{kept, shown, own, saved, editing}` → `ui.focus` by the person runs `tryOn` →
   colours printed and `shades` published but nothing stored. A press (Enter or click) calls `wear`; `ui.close` runs
   `leavePicker`, which puts `kept` back. Previews queue in `painting`, and one already passed over is skipped.
@@ -114,7 +124,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   it can always be saved. It needs its hotkey: arrowing down to the button previews every theme on the way. Swapping the
   pane's rows leaves the focus bar at its old height, so call `$.ui.focus` after it (`pointAt`).
 - **Effect:** `set_effect` → `problemWithEffect` → `motes.tsx` draws `motesAt(tick)` in the `Underlay`, 5 fps.
-- **Companion:** turn and tool events → `activityOf` → `scene` atom → `body.tsx` beside the prompt, 3 fps.
+- **Companion:** turn and tool events → `activityOf` (or `feelingAbout` once a command ran: `celebrate` holds it four seconds) → `scene` atom → `body.tsx` beside the prompt, 3 fps.
 - **Panel:** `session.start` → `findProject` → `changesOf` + `roadmapOf` → `board`; file times polled every 3 s.
 - **Graphs page:** right arrow → `ui.key` → `showRow` + `openGraphs` → `placeOf` (docs, code or folder) → `full` → `Placed` drawing.
   `git grep -c` + `git log --numstat` → `graphsOf`; `walk.py` (3 s, then up to 60 s) → `diskGraphs`, only when one is picked.
@@ -144,6 +154,7 @@ No network calls anywhere in the setup. On the installed machine:
 |---|---|
 | `~/.claude/backups/claude-terminal-<time>/` | What the installer replaced. Not cleaned up |
 | `CLAUDE_PLUGIN_DATA/images/` (inline-images) | Full-size copies of pasted images, mode 0600; those over 14 days old go when the next image is drawn |
+| `~/.claude/notify.json` | Notification settings; absent until `/notify` changes one |
 | Each mod's `$.store` | On/off switches, looks, effects, characters |
 
 `CLAUDE_CONFIG_DIR` replaces `~/.claude` in `install.py`. In this repo, `claude-terminal.zip` is gitignored
@@ -165,6 +176,9 @@ and can be rebuilt (§8).
 - **Pictures were tested** in Konsole (all three ways) and xterm (sixel), not in the other terminals; `way` in `picture.py` lists them.
 - **`tty.py` is Linux only** (`/proc`, `/dev/pts`). Looks were only tested in Konsole.
 - **`notify.sh` detects focus only with `WINDOWID` and `xprop`** (X11). Without them it notifies every time.
+- **`notify-send` can crash** when its desktop session bus closes while it sends, as in a test window being shut. Put a stand-in on `PATH` in such tests.
+- **The sun's hours are a guess** from the date and whether the time zone's clocks change in July or January; no location is used.
+- **The companion sees only Claude's own commits,** not those made elsewhere; the theme sees both. The `/buddy` pet is Claude Code's own and cannot be changed.
 - **`statusline.sh` uses GNU `date -d`**, and `inline-images` opens files with `xdg-open`; neither suits macOS.
 - **`python3 -I` hides per-user packages**, so Pillow from `pip install --user` is not found. Use the system package.
 - **The `2x` promotion ends 2027-01-04 00:00 UTC** and then vanishes from the row. `hover-help` describes any

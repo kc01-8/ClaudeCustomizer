@@ -3,10 +3,11 @@ import type { ClientModule } from 'claude-code'
 import type { Character, Mood } from '../types'
 import { framesFor, HEIGHT, piecesOf, WIDTH } from './character'
 
-const SLEEPY_AFTER = 180 * 3 // three minutes, at three frames a second
+// Three minutes, at three frames a second; at night, twenty seconds.
+const [SLEEPY_AFTER, SLEEPY_LATE] = [180 * 3, 20 * 3]
 let shown = { id: -1, from: 0 }
 
-const Body: ClientModule<{ id: number; mood: Mood; caption: string; character: Character }, number> = (props, surface) => {
+const Body: ClientModule<{ id: number; mood: Mood; caption: string; character: Character; isLate: boolean }, number> = (props, surface) => {
   const { Box, Text } = surface.elements
   const { id, caption, character } = props
   if (surface.state === undefined) {
@@ -19,7 +20,7 @@ const Body: ClientModule<{ id: number; mood: Mood; caption: string; character: C
   const tick = surface.state ?? 0
   if (shown.id !== id) shown = { id, from: tick }
   const age = Math.max(0, tick - shown.from)
-  const isAsleep = props.mood === 'idle' && age > SLEEPY_AFTER
+  const isAsleep = props.mood === 'idle' && age > (props.isLate ? SLEEPY_LATE : SLEEPY_AFTER)
   const mood = isAsleep ? 'sleep' : props.mood
   const frames = framesFor(character, mood)
   // Asleep, it breathes slowly.

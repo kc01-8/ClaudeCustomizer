@@ -1,4 +1,5 @@
 import type { Mood } from '../types'
+import { testsIn, wordsOf } from './outcome'
 
 const TOOLS: Record<string, [Mood, string]> = {
   Read: ['read', 'reading'], Edit: ['write', 'editing'], Write: ['write', 'writing'], NotebookEdit: ['write', 'editing'],
@@ -30,3 +31,20 @@ export const activityOf = (tool: string, input: Record<string, unknown>): { mood
 
   return { mood, caption: fileOf(input) || caption }
 }
+
+// What a shell command that has run gives cause for; undefined for nothing special.
+export const feelingAbout = (command: string, ran: { text?: unknown; result?: unknown }, isError: boolean): [Mood, string] | undefined => {
+  const output = wordsOf(ran)
+  const tests = testsIn(command, output, isError)
+  if (tests === 'failed') return ['storm', 'tests failed']
+  // Words in quotes are only talked about.
+  const bare = command.replace(/'[^']*'|"[^"]*"/g, '_')
+  const isRefused = isError || /^(fatal|error):|\[(remote )?rejected\]/m.test(output)
+  if (!isRefused && /\bgit\b[^;&|\n]*\spush\b/.test(bare) && !/up-to-date/i.test(output)) return ['launch', 'pushed!']
+  if (!isRefused && /\bgit\b[^;&|\n]*\scommit\b/.test(bare) && !/nothing (added )?to commit|no changes added/.test(output)) return ['cheer', 'committed!']
+
+  return tests === 'passed' ? ['happy', 'tests pass!'] : undefined
+}
+
+// From eleven at night until six.
+export const isNight = (at: Date) => at.getHours() >= 23 || at.getHours() < 6

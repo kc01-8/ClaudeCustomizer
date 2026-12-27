@@ -1,6 +1,6 @@
 # ClaudeTerminal — Documentation
 
-Central docs for ClaudeTerminal (a shareable Claude Code terminal setup: seven mods, a status line, notifications and an installer). **Everything here must be kept up to
+Central docs for ClaudeTerminal (a shareable Claude Code terminal setup: eight mods, a status line, notifications and an installer). **Everything here must be kept up to
 date** — when you change behavior, APIs, files, or known issues, update the relevant doc in the same pass.
 
 ## Start here

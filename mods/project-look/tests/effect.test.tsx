@@ -53,6 +53,7 @@ test('sprites change frame as they go', async () => {
 
 test('the tool starts an effect that animates, rests unfocused, and can be stopped', async ($, on) => {
   mock.store(on)
+  mock.clock(on)
   on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }) as never)
   on('command.register', () => ({ value: { command: 'look' } }) as never)
   on('tool.register', () => ({ value: { tool: 'x' } }) as never)
