@@ -16,6 +16,7 @@
 ## 2026-12-27 — A proper Nyan Cat
 
 - **The Nyan Cat scene is pixel art now:** pop-tart body, running paws, waving tail, a longer wavy rainbow and bursting stars.
+  About 21 characters wide and 7 lines tall.
 - Scenes may use `pixels` (new `project-look/hooks/nyan.ts`); it replaces `trail`.
 
 ## 2026-12-27 — Kaleidoscope pies and mushroom charts

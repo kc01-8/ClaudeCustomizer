@@ -2,51 +2,39 @@ import type { Pixels } from './effect'
 
 // Nyan Cat as pixels: a letter is a colour below, a dot is see-through.
 const TART = [
-  '..KKKKKKKKKKKKKKKKK..',
-  '.KTTTTTTTTTTTTTTTTTK.',
-  'KTTTPPPPPPPPPPPPPTTTK',
-  'KTTPPPPPPDPPDPPPPPTTK',
-  'KTPPDPPPPPPPPPPPPPPTK',
-  'KTPPPPPPPPPPPPDPPPPTK',
-  'KTPPPPPPPPPPPPPPPPPTK',
-  'KTPPPPPPDPPPPPPPPPPTK',
-  'KTPPPPPPPPPPPPPPPPPTK',
-  'KTPPPDPPPPPPPPPPPPPTK',
-  'KTPPPPPPPPPPPPPPPPPTK',
-  'KTPDPPPPPPPPPPPPPPPTK',
-  'KTPPPPPPDPPPPPPPPPPTK',
-  'KTPPPPPPPPPPPPPPPPPTK',
-  'KTTPDPPPPPPPPPPPPPTTK',
-  'KTTTPPPPPPPPPPPPPTTTK',
-  '.KTTTTTTTTTTTTTTTTTK.',
-  '..KKKKKKKKKKKKKKKKK..',
+  '.KKKKKKKKKKK.',
+  'KTTTTTTTTTTTK',
+  'KTPPPPPPPPPTK',
+  'KTPPDPPDPPPTK',
+  'KTPPPPPPPPPTK',
+  'KTPDPPPPPPPTK',
+  'KTPPPPPPPPPTK',
+  'KTPPPDPPPPPTK',
+  'KTPDPPPPPPPTK',
+  'KTTTTTTTTTTTK',
+  '.KKKKKKKKKKK.',
 ]
 const HEAD = [
-  '..KK........KK..',
-  '.KGGK......KGGK.',
-  '.KGGGK....KGGGK.',
-  '.KGGGGKKKKGGGGK.',
-  '.KGGGGGGGGGGGGK.',
-  'KGGGGGGGGGGGGGGK',
-  'KGGGWKGGGGGWKGGK',
-  'KGGGKKGGGKGKKGGK',
-  'KGCCGGGGGGGGGCCK',
-  'KGCCGKGGKGGKGCCK',
-  '.KGGGKKKKKKKGGK.',
-  '..KGGGGGGGGGGK..',
-  '...KKKKKKKKKK...',
+  '.K......K.',
+  'KGK....KGK',
+  'KGGKKKKGGK',
+  'KGGGGGGGGK',
+  'KGWKGGWKGK',
+  'KCGKKKKGCK',
+  '.KGGGGGGK.',
+  '..KKKKKK..',
 ]
-const PAW = ['KGGK', 'KGGK', '.KK.']
-const TAIL_UP = ['KKKK...', 'KGGKK..', 'KKGGKKK', '.KKGGGG', '..KKKKK']
-const TAIL_LEVEL = ['.......', 'KKKKKKK', 'KGGGGGG', 'KKKKKKK', '.......']
+const PAW = ['KGGK', '.KK.']
+const TAIL_UP = ['KK..', 'KGKK', '.KGG', '..KK']
+const TAIL_LEVEL = ['KKKK', 'GGGG', 'KKKK', '....']
 const TAIL_DOWN = [...TAIL_UP].reverse()
-const [WIDE, TALL] = [34, 22]
+const [WIDE, TALL] = [21, 14]
 
 // Each step of the run: tail, how far the body and head sit from their place, and how far the paws have swung.
 const STEPS = [
   { tail: TAIL_UP, body: 0, head: [0, 0], paws: 0 },
   { tail: TAIL_LEVEL, body: 0, head: [1, 0], paws: 1 },
-  { tail: TAIL_DOWN, body: 1, head: [1, 1], paws: 2 },
+  { tail: TAIL_DOWN, body: 1, head: [1, 1], paws: 1 },
   { tail: TAIL_DOWN, body: 1, head: [1, 1], paws: 1 },
   { tail: TAIL_LEVEL, body: 1, head: [0, 1], paws: 0 },
   { tail: TAIL_UP, body: 0, head: [0, 0], paws: -1 },
@@ -61,10 +49,10 @@ const stepOf = ({ tail, body, head, paws }: (typeof STEPS)[number]): string[] =>
         if (one !== '.' && line && left + x >= 0 && left + x < WIDE) line[left + x] = one
       }
   }
-  put(tail, 0, 7 + body)
-  for (const left of [6, 11, 21, 26]) put(PAW, left + paws, 17 + body)
-  put(TART, 6, body)
-  put(HEAD, 16 + head[0], 5 + head[1])
+  put(tail, 0, 4 + body)
+  for (const left of [3, 7, 12, 16]) put(PAW, left + paws, 11 + body)
+  put(TART, 3, body)
+  put(HEAD, 10 + head[0], 3 + head[1])
 
   return grid.map(row => row.join(''))
 }
@@ -78,12 +66,12 @@ export const CAT: Pixels = {
 // A star bursts from a dot to a ring and is gone.
 export const STAR: Pixels = {
   frames: [
-    ['.......', '.......', '.......', '...W...', '.......', '.......', '.......', '.......'],
-    ['.......', '.......', '...W...', '..W.W..', '...W...', '.......', '.......', '.......'],
-    ['.......', '...W...', '...W...', '.WW.WW.', '...W...', '...W...', '.......', '.......'],
-    ['...W...', '...W...', '.......', 'WW.W.WW', '.......', '...W...', '...W...', '.......'],
-    ['...W...', '.W...W.', '.......', 'W.....W', '.......', '.W...W.', '...W...', '.......'],
-    ['...W...', '.......', '.......', 'W.....W', '.......', '.......', '...W...', '.......'],
+    ['.....', '.....', '..W..', '.....', '.....', '.....'],
+    ['.....', '..W..', '.W.W.', '..W..', '.....', '.....'],
+    ['..W..', '..W..', 'WW.WW', '..W..', '..W..', '.....'],
+    ['..W..', '.....', 'W.W.W', '.....', '..W..', '.....'],
+    ['.W.W.', 'W...W', '.....', 'W...W', '.W.W.', '.....'],
+    ['..W..', '.....', 'W...W', '.....', '..W..', '.....'],
   ],
   colors: { W: '#ffffff' },
 }
