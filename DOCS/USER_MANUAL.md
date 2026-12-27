@@ -51,8 +51,13 @@ rebuilds the zip.
 | Command | Does |
 |---|---|
 | `/roadmap` | Opens the project panel |
+| Right arrow, at the empty prompt | Opens the whole changelog; right again shows nine graphs. Left goes back, up and down scroll, Enter fills the window, Esc closes. `1` to `9` swap a graph, `0` restores the defaults. Without a `DOCS/` folder it opens the graphs |
+| `/graphs` | Opens the graphs over the whole window |
 | `/companion on`, `off`, `claude` | Shows or hides the character; `claude` brings back the usual one |
-| `/look midnight`, `forest`, `ember`, `orchid`, `slate` | Puts on a standard theme and remembers it for this folder; turns looks back on if they were off |
+| `/look` | Opens the list of themes. Arrow keys preview, Enter or a click chooses for this folder, Esc closes. `c` customizes the highlighted theme |
+| `/look delete <your theme>` | Deletes a theme you customized |
+| `/look next`, `/look prev` | Steps to the next or previous look and remembers it for this folder |
+| `/look <theme>`, such as `/look nord` | Puts on a standard theme and remembers it for this folder; turns looks back on if they were off |
 | `/look themes` | Lists the standard themes |
 | `/look on`, `off` | Turns colours and effects on or off everywhere |
 | `/look reset` | Forgets this folder's look and effect |

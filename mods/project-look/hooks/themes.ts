@@ -22,4 +22,24 @@ export const THEMES: Record<string, Look> = {
     name: 'Slate', background: '#121416', text: '#e6e8ea', red: '#e88080', green: '#93c598',
     yellow: '#dcc07c', blue: '#8fb2d9', magenta: '#c2a2cf', cyan: '#88c5c9',
   },
+  dracula: {
+    name: 'Dracula', background: '#282a36', text: '#f8f8f2', red: '#ff6e6e', green: '#50fa7b',
+    yellow: '#f1fa8c', blue: '#9aa8f5', magenta: '#ff79c6', cyan: '#8be9fd',
+  },
+  nord: {
+    name: 'Nord', background: '#242933', text: '#eceff4', red: '#e08790', green: '#a3be8c',
+    yellow: '#ebcb8b', blue: '#81a1c1', magenta: '#c9a0c0', cyan: '#88c0d0',
+  },
+  gruvbox: {
+    name: 'Gruvbox', background: '#1d2021', text: '#ebdbb2', red: '#fb6b55', green: '#b8bb26',
+    yellow: '#fabd2f', blue: '#83a598', magenta: '#d3869b', cyan: '#8ec07c',
+  },
+  tokyo: {
+    name: 'Tokyo Night', background: '#1a1b26', text: '#d5dcfa', red: '#f7768e', green: '#9ece6a',
+    yellow: '#e0af68', blue: '#7aa2f7', magenta: '#bb9af7', cyan: '#7dcfff',
+  },
+  catppuccin: {
+    name: 'Catppuccin', background: '#1e1e2e', text: '#cdd6f4', red: '#f38ba8', green: '#a6e3a1',
+    yellow: '#f9e2af', blue: '#89b4fa', magenta: '#cba6f7', cyan: '#94e2d5',
+  },
 }

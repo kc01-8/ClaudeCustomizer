@@ -26,7 +26,11 @@ starting, claim what you take, and don't duplicate.
 ## Mods & scripts
 | Item | Status | Owner | Notes |
 |------|--------|-------|-------|
-| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. Five built-in colour themes in `project-look` |
+| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. Ten built-in colour themes in `project-look` |
+| Theme picker: simple `/look` list, ten themes, optional Customize | 🚧 built, to check | kc / main | `project-look`; installed; restart Claude Code first |
+| Right arrow opens the changelog full size | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first. Enter for the whole window |
+| Graphs panel: right arrow again, nine graphs, customizable | 🚧 built, to check | kc / main | `project-panel`; installed. Three sets of defaults; also `/graphs`. Not yet tried in the home folder |
+| Side panel: long lines wrap | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | Remove the expired 2x promotion | 🔲 | — | Ends 2027-01-04 UTC; `scripts/usage-promos.json`. Harmless if left |
 
 ## Infra / dev

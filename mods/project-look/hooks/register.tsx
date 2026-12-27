@@ -1,12 +1,18 @@
-import { atom, update } from 'claude-code'
+import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
+import { customName, DIALS, isNamed, savedFrom, turned, withSaved } from './editor'
+import type { Change } from './editor'
 import { AMOUNTS, MOTIONS, problemWithEffect, upgraded } from './effect'
 import type { Effect } from './effect'
 import { codesFor, NAMES, problemWith, RESET, shadesOf } from './look'
 import type { Look } from './look'
+import { choicesOf, isSame, ownLookOf, stepFrom } from './picker'
 import { THEMES } from './themes'
 
+const PANE = 'project-look'
+const PLAIN_GROUND = '#232627'
+const picker = atom({ plugin: 'project-look', key: 'picker' } as const, null)
 const shades = atom({ plugin: 'project-look', key: 'shades' } as const, null)
 
 const publish = ($: EngineInterface, look: Look | undefined) =>
@@ -17,13 +23,6 @@ const print = async ($: EngineInterface, codes: string) => {
   if (ran.exitCode !== 0) throw new Error(ran.stderr.trim())
 }
 
-// Colours the tab and remembers the look for the folder.
-const wear = async ($: EngineInterface, folder: string, look: Look) => {
-  await print($, codesFor(look))
-  await $.store.set(`look:${folder}`, look)
-  await publish($, look)
-}
-
 const keptEffect = async ($: EngineInterface, folder: string) => {
   const kept = (await $.store.get(`effect:${folder}`)) as Record<string, unknown> | undefined
   const now = kept && upgraded(kept)
@@ -31,15 +30,131 @@ const keptEffect = async ($: EngineInterface, folder: string) => {
   return now && problemWithEffect(now) === undefined ? (now as unknown as Effect) : undefined
 }
 
+// The folder Claude was started in, the effect drawn now, and the ground its colours are muted toward.
+let cwd = ''
+let effect: Effect | undefined
+let ground = PLAIN_GROUND
+
+// Colours the tab without remembering it; no look gives the person's own colours back.
+const show = async ($: EngineInterface, look: Look | null) => {
+  await print($, look ? codesFor(look) : RESET)
+  await publish($, look ?? undefined)
+  ground = look?.background ?? PLAIN_GROUND
+  $.ui.invalidate('ui.render')
+}
+
+const savedThemes = async ($: EngineInterface) => savedFrom(await $.store.get('saved'))
+
+const ownLook = async ($: EngineInterface) =>
+  ownLookOf(await $.store.get(`own:${cwd}`), await $.store.get(`look:${cwd}`), await savedThemes($))
+
+// Colours the tab and remembers the look for the folder. Turns looks back on, and with them the folder's effect.
+const wear = async ($: EngineInterface, look: Look) => {
+  await show($, look)
+  // A look made for the project is set aside, so that a theme never loses it.
+  const saved = await savedThemes($)
+  const own = ownLookOf(look, undefined, saved) ?? (await ownLook($))
+  if (own) await $.store.set(`own:${cwd}`, own)
+  await $.store.set(`look:${cwd}`, look)
+  await update($, picker, now => now && { kept: look, shown: look, own: own ?? null, saved, editing: null })
+  if ((await $.store.get('off')) === true) {
+    await $.store.delete('off')
+    if ((await $.store.get('still')) !== true) effect = await keptEffect($, cwd)
+    $.ui.invalidate('ui.render')
+  }
+}
+
+// Previews run one after another, and one already passed over is skipped.
+let painting: Promise<unknown> = Promise.resolve()
+const tryOn = async ($: EngineInterface, look: Look | null) => {
+  const now = await read($, picker)
+  if (now === null || isSame(now.shown, look)) return
+  await update($, picker, was => was && { ...was, shown: look })
+  painting = painting
+    .then(async () => {
+      const latest = await read($, picker)
+      if (latest && isSame(latest.shown, look)) await show($, look)
+    })
+    .catch(error => $.ui.log(String(error), { to: 'debug' }))
+  await painting
+}
+
+// Ends the picker; a look that was only tried comes off again.
+const leavePicker = async ($: EngineInterface) => {
+  const now = await read($, picker)
+  if (now === null) return
+  await update($, picker, () => null)
+  await painting
+  if (!isSame(now.kept, now.shown)) await show($, now.kept)
+}
+
+const openPicker = async ($: EngineInterface) => {
+  if ((await read($, picker)) === null) {
+    const last = (await $.store.get(`look:${cwd}`)) as Look | undefined
+    const isOn = (await $.store.get('off')) !== true && last !== undefined && problemWith(last) === undefined
+    const worn = isOn ? last : null
+    const own = (await ownLook($)) ?? null
+    const saved = await savedThemes($)
+    await update($, picker, () => ({ kept: worn, shown: worn, own, saved, editing: null }))
+  }
+  await $.ui.open({ id: PANE, title: 'Looks', focus: true, closeOnEscape: true })
+}
+
+// Puts the focus bar on a row: when the pane swaps lists it would stay at the same height, on another row.
+const pointAt = ($: EngineInterface, key: string) =>
+  $.ui.focus({ requestId: PANE, key }).catch(error => $.ui.log(String(error), { to: 'debug' }))
+
+const pointAtShown = async ($: EngineInterface) => {
+  const now = await read($, picker)
+  const choice = choicesOf(now?.own, now?.saved).find(one => isSame(one.look, now?.shown))
+  await pointAt($, `try:${choice?.key ?? 'none'}`)
+}
+
+const startEditing = async ($: EngineInterface) => {
+  await update($, picker, now => (now?.shown ? { ...now, editing: { base: now.shown, isAtEnd: false } } : now))
+  await pointAt($, 'lighter')
+}
+
+const turn = async ($: EngineInterface, how: Change) => {
+  const now = await read($, picker)
+  if (!now?.editing || !now.shown) return
+  const next = turned(now.shown, how)
+  await update($, picker, was => was?.editing ? { ...was, editing: { ...was.editing, isAtEnd: next === undefined } } : was)
+  if (next) await tryOn($, next)
+}
+
+const cancelEditing = async ($: EngineInterface) => {
+  const base = (await read($, picker))?.editing?.base
+  if (base) await tryOn($, base)
+  await update($, picker, now => now && { ...now, editing: null })
+  await pointAtShown($)
+}
+
+// Adds the changed look to the person's themes, for every folder, and wears it in this one.
+const saveEditing = async ($: EngineInterface) => {
+  const now = await read($, picker)
+  if (!now?.editing || !now.shown) return
+  if (isSame(now.shown, now.editing.base)) return cancelEditing($)
+  const look = { ...now.shown, name: customName(now.shown.name) }
+  await $.store.set('saved', withSaved(await savedThemes($), look))
+  await wear($, look)
+  await pointAtShown($)
+}
+
+// Takes the look off in this folder; the project's own look stays in the list.
+const wearNone = async ($: EngineInterface) => {
+  const own = await ownLook($)
+  if (own) await $.store.set(`own:${cwd}`, own)
+  await $.store.delete(`look:${cwd}`)
+  await show($, null)
+  await update($, picker, now => now && { ...now, kept: null, shown: null, editing: null })
+}
+
 const colour = (description: string) => ({ type: 'string', pattern: '^#[0-9a-fA-F]{6}$', description })
 
 export const register: Register = on => {
-  let cwd = ''
   // False in a run with no window of its own, which may sit inside another session's tab.
   let isMine = false
-  // What is drawn now: the effect, and the ground its colours are muted toward.
-  let effect: Effect | undefined
-  let ground = '#232627'
 
   on('session.start', async ($, e, next) => {
     // The folder Claude was started in: the working folder moves with each `cd`.
@@ -48,7 +163,7 @@ export const register: Register = on => {
       isMine = true
       await $.command.register({
         name: 'look',
-        description: `Terminal colours and effects: /look ${Object.keys(THEMES).join(', ')}, off, on, reset, effects off, effects on`,
+        description: `Terminal colours and effects: /look opens the theme picker; or /look next, prev, delete <saved theme>, ${Object.keys(THEMES).join(', ')}, off, on, reset, effects off, effects on`,
       })
       await $.tool.register({
         name: 'set_look',
@@ -147,9 +262,7 @@ export const register: Register = on => {
     const look = Object.fromEntries(
       ['name', 'background', 'text', ...NAMES].map(key => [key, input[key]]),
     ) as Look
-    await wear($, cwd, look)
-    ground = look.background
-    $.ui.invalidate('ui.render')
+    await wear($, look)
 
     return { result: `The terminal now has the look "${look.name}".` }
   })
@@ -196,6 +309,19 @@ export const register: Register = on => {
 
   on('command.run', { command: 'look' }, async ($, e) => {
     const asked = e.args.trim()
+    if (asked === '') {
+      await openPicker($)
+
+      return { text: 'Theme picker opened.' }
+    }
+    if (asked === 'next' || asked === 'prev') {
+      const worn = (await $.store.get(`look:${cwd}`)) as Look | undefined
+      const look = stepFrom(choicesOf(await ownLook($), await savedThemes($)), worn, asked === 'next' ? 1 : -1)
+      if (look === undefined) return { text: 'There are no themes.' }
+      await wear($, look)
+
+      return { text: `${look.name} is on, and remembered for this folder.` }
+    }
     if (asked === 'effects off' || asked === 'effects on') {
       const isOn = asked === 'effects on'
       if (isOn) await $.store.delete('still')
@@ -213,20 +339,19 @@ export const register: Register = on => {
         $.ui.invalidate('ui.render')
       }
       const saved = (await $.store.get(`look:${cwd}`)) as Look | undefined
-      if (saved) await print($, codesFor(saved))
-      await publish($, saved)
+      if (saved) await show($, saved)
+      await update($, picker, now => now && { ...now, kept: saved ?? null, shown: saved ?? null, editing: null })
 
       return { text: 'Looks are on. Claude may colour this tab to suit the project.' }
     }
     if (asked === 'off' || asked === 'reset') {
-      await print($, RESET)
-      await publish($, undefined)
       effect = undefined
-      ground = '#232627'
-      $.ui.invalidate('ui.render')
+      await show($, null)
+      await update($, picker, now => now && { ...now, kept: null, shown: null, editing: null, own: asked === 'off' ? now.own : null })
       if (asked === 'off') await $.store.set('off', true)
       else {
         await $.store.delete(`look:${cwd}`)
+        await $.store.delete(`own:${cwd}`)
         await $.store.delete(`effect:${cwd}`)
       }
 
@@ -238,22 +363,124 @@ export const register: Register = on => {
       }
     }
 
-    const theme = Object.hasOwn(THEMES, asked) ? THEMES[asked] : undefined
+    const saved = await savedThemes($)
+    if (asked.startsWith('delete ')) {
+      const name = asked.slice('delete '.length).trim()
+      const gone = saved.find(look => isNamed(look, name))
+      if (gone === undefined) return { text: `You have no saved theme called "${name}". /look themes lists them.` }
+      const rest = saved.filter(look => look !== gone)
+      await $.store.set('saved', rest)
+      await update($, picker, now => now && { ...now, saved: rest })
+
+      return { text: `The saved theme ${gone.name} is deleted. A folder that wears it keeps its colours.` }
+    }
+    const theme = Object.hasOwn(THEMES, asked) ? THEMES[asked] : [...Object.values(THEMES), ...saved].find(look => isNamed(look, asked))
     if (theme !== undefined) {
-      await wear($, cwd, theme)
-      ground = theme.background
-      // Asking for a theme turns looks back on, and with them this folder's effect.
-      if ((await $.store.get('off')) === true) {
-        await $.store.delete('off')
-        if ((await $.store.get('still')) !== true) effect = await keptEffect($, cwd)
-      }
-      $.ui.invalidate('ui.render')
+      await wear($, theme)
 
       return { text: `The ${theme.name} theme is on, and remembered for this folder.` }
     }
-    if (asked === 'themes') return { text: `Themes: ${Object.keys(THEMES).join(', ')}. Put one on with /look <theme>.` }
+    if (asked === 'themes') {
+      const yours = saved.length > 0 ? ` Saved by you: ${saved.map(look => look.name).join(', ')}.` : ''
 
-    return { text: 'Use /look themes to list the themes, /look <theme>, /look off, /look on, /look reset, /look effects off or /look effects on. Or ask Claude for the look you want.' }
+      return { text: `Themes: ${Object.keys(THEMES).join(', ')}.${yours} Put one on with /look <theme>.` }
+    }
+
+    return { text: 'Use /look to open the theme picker, /look next, /look prev, /look themes to list the themes, /look <theme>, /look delete <saved theme>, /look off, /look on, /look reset, /look effects off or /look effects on. Or ask Claude for the look you want.' }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const now = await read($, picker)
+    if (now === null) return <Text dimColor>Type /look to choose a theme.</Text>
+    const { kept, shown, own, saved, editing } = now
+    if (editing && shown)
+      return (
+        <Box flexDirection="column">
+          <Text bold>Customize {editing.base.name}</Text>
+          {DIALS.map(({ label, less, more }) => (
+            <Box key={label} marginTop={1} gap={1}>
+              <Text>{label.padEnd(10)}</Text>
+              <Button key={less} onPress={() => turn($, less)}>{less}</Button>
+              <Button key={more} onPress={() => turn($, more)}>{more}</Button>
+            </Box>
+          ))}
+          <Box marginTop={1}>
+            <Text>{NAMES.map(name => <Text color={shown[name]}>████</Text>)}</Text>
+          </Box>
+          <Box marginTop={1} gap={1}>
+            <Button key="save" variant="primary" onPress={() => saveEditing($)}>Save</Button>
+            <Button key="cancel" onPress={() => cancelEditing($)}>Cancel</Button>
+          </Box>
+          <Text dimColor wrap="wrap">
+            {editing.isAtEnd ? 'That is as far as it goes.' : `Saves as "${customName(editing.base.name)}".`}
+          </Text>
+        </Box>
+      )
+
+    return (
+      <Box flexDirection="column">
+        <Text dimColor wrap="wrap">↑↓ preview   Enter choose   Esc close</Text>
+        <Box marginTop={1} flexDirection="column">
+          <Button
+            key="try:none"
+            plain
+            label="No theme"
+            {...(shown === null ? { autoFocus: true as const } : {})}
+            onPress={() => wearNone($)}
+          >
+            <Box>
+              <Text wrap="truncate-end">{kept === null ? '✓ ' : '  '}No theme</Text>
+            </Box>
+          </Button>
+          {choicesOf(own, saved).map(({ key, look }) => (
+            <Button
+              key={`try:${key}`}
+              plain
+              label={look.name}
+              {...(isSame(look, shown) ? { autoFocus: true as const } : {})}
+              onPress={() => wear($, look)}
+            >
+              <Box backgroundColor={look.background}>
+                <Text color={look.text} wrap="truncate-end">
+                  {isSame(look, kept) ? '✓ ' : '  '}
+                  {look.name.slice(0, 18).padEnd(19)}
+                  {NAMES.map(name => (
+                    <Text color={look[name]}>██</Text>
+                  ))}
+                </Text>
+              </Box>
+            </Button>
+          ))}
+        </Box>
+        {shown && (
+          <Box marginTop={1}>
+            <Button key="customize" hotkey="c" onPress={() => startEditing($)}>
+              {`Customize ${shown.name} (c)`}
+            </Button>
+          </Box>
+        )}
+      </Box>
+    )
+  })
+
+  // Moving through the list tries each look on.
+  on('ui.focus', { requestId: PANE }, async ($, e, next) => {
+    const moved = await next(e)
+    const now = await read($, picker)
+    const choice = choicesOf(now?.own, now?.saved).find(one => `try:${one.key}` === e.element)
+    if (now === null || now.editing || e.origin.kind !== 'person' || moved.deny !== undefined) return moved
+    if (choice) await tryOn($, choice.look)
+    else if (e.element === 'try:none') await tryOn($, null)
+
+    return moved
+  })
+
+  on('ui.close', async ($, e, next) => {
+    const closed = await next(e)
+    if (e.id === PANE) await leavePicker($).catch(error => $.ui.log(String(error), { to: 'debug' }))
+
+    return closed
   })
 
   // The colours belong to the tab, so give them back when Claude leaves it.

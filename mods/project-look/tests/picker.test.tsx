@@ -1,0 +1,136 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+import { codesFor, problemWith, RESET } from '../hooks/look'
+import { customName, DIALS, savedFrom, turned, withSaved } from '../hooks/editor'
+import { choicesOf, ownLookOf, stepFrom } from '../hooks/picker'
+import { THEMES } from '../hooks/themes'
+
+const OWN = {
+  name: 'Runes', background: '#15101f', text: '#ece3d0', red: '#e8705f', green: '#8fc97a',
+  yellow: '#e6b450', blue: '#7f9cf0', magenta: '#c08cf0', cyan: '#5fd0c5',
+}
+const { midnight, forest, ember, slate } = THEMES as Record<string, typeof OWN>
+const PANE = {
+  plugin: 'project-look', component: 'Pane', requestId: 'project-look', surface: 'terminal',
+  props: {
+    title: 'Looks', isFocused: true, bodyColumns: 40, placement: 'dock',
+    scroll: { offset: 0, bodyRows: 20 }, view: {},
+  },
+} as const
+
+const begin = async ($: any, on: any) => {
+  const printed: string[] = []
+  mock.store(on)
+  on('process.run', (_: unknown, e: any) => {
+    printed.push(String(e.init?.stdin ?? e.stdin))
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  on('command.register', () => ({ value: { command: 'look' } }))
+  on('tool.register', () => ({ value: { tool: 'x' } }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.focus', { plugin: '*' }, () => ({}))
+  on('session.start', (_: unknown, e: any) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  const look = (args: string) => $.command.run({ command: 'look', args })
+  const restart = () => $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
+  return { printed, look, restart }
+}
+
+test('steps go round the ends, and start at an end when nothing is worn', async () => {
+  const all = choicesOf(OWN)
+  expect(all.length).toBe(11)
+  expect(stepFrom(all, null, 1)).toEqual(midnight)
+  expect(stepFrom(all, null, -1)).toEqual(OWN)
+  expect(stepFrom(all, OWN, 1)).toEqual(midnight)
+  expect(stepFrom(all, midnight, -1)).toEqual(OWN)
+  expect(ownLookOf(undefined, ember)).toBeUndefined()
+  expect(ownLookOf({ name: 'broken' }, OWN)).toEqual(OWN)
+})
+
+const point = ($: any, key: string) =>
+  $.ui.focus({ component: 'Pane', requestId: 'project-look', element: key, origin: { kind: 'person' }, plugin: 'project-look' })
+
+test('moving previews, and only the chosen look is remembered', async ($, on) => {
+  const { printed, look, restart } = await begin($, on)
+  await look('')
+  const ui = await $.ui.mount(PANE)
+  await point($, 'try:ember')
+  expect(printed).toEqual([codesFor(ember!)])
+  await point($, 'try:none')
+  expect(printed.at(-1)).toBe(RESET)
+  await ui.press({ key: 'try:forest' })
+  await point($, 'try:ember')
+  expect(printed.at(-1)).toBe(codesFor(ember!))
+  await ui.unmount()
+  await restart()
+  expect(printed.at(-1)).toBe(codesFor(forest!))
+})
+
+test("No theme gives the terminal's colours back and keeps the project's own look listed", async ($, on) => {
+  const { printed, look, restart } = await begin($, on)
+  await $.tool.run({ tool: 'mcp__project-look__set_look', ...OWN } as never)
+  await look('')
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'try:none' })
+  expect(printed.at(-1)).toBe(RESET)
+  expect(await ui.find({ key: 'try:own' })).toBeDefined()
+  const count = printed.length
+  await restart()
+  expect(printed.length).toBe(count)
+  await ui.unmount()
+})
+
+test("a theme does not lose the project's own look, and /look next comes round to it", async ($, on) => {
+  const { printed, look } = await begin($, on)
+  await $.tool.run({ tool: 'mcp__project-look__set_look', ...OWN } as never)
+  await look('catppuccin')
+  await look('next')
+  expect(printed.at(-1)).toBe(codesFor(OWN))
+  await look('prev')
+  expect(printed.at(-1)).toBe(codesFor(THEMES.catppuccin!))
+  await look('reset')
+  await look('prev')
+  expect(printed.at(-1)).toBe(codesFor(THEMES.catppuccin!))
+})
+
+test('every dial changes every theme, and stops while it is still readable', async () => {
+  for (const theme of Object.values(THEMES))
+    for (const how of DIALS.flatMap(dial => [dial.less, dial.more])) {
+      let now: typeof theme | undefined = theme
+      let last = theme
+      for (let at = 0; at < 300 && now; at += 1) {
+        last = now
+        now = turned(now, how)
+      }
+      expect(problemWith(last)).toBeUndefined()
+    }
+  expect(customName('Ember')).toBe('My Ember')
+  expect(customName('My Ember')).toBe('My Ember')
+  expect(withSaved([OWN], { ...OWN, red: '#ff8080' })).toEqual([{ ...OWN, red: '#ff8080' }])
+  expect(savedFrom([OWN, null, { name: 'broken' }])).toEqual([OWN])
+})
+
+test('a customized theme is saved under its own name; Cancel drops the changes', async ($, on) => {
+  const { printed, look } = await begin($, on)
+  await look('ember')
+  await look('')
+  const ui = await $.ui.mount(PANE)
+  await ui.press({ key: 'customize' })
+  await ui.press({ key: 'warmer' })
+  expect(printed.at(-1)).not.toBe(codesFor(ember!))
+  await ui.press({ key: 'cancel' })
+  expect(printed.at(-1)).toBe(codesFor(ember!))
+  await ui.press({ key: 'customize' })
+  await ui.press({ key: 'softer' })
+  await ui.press({ key: 'save' })
+  const mine = codesFor(turned(ember!, 'softer')!)
+  expect(await ui.find({ key: 'try:saved:My Ember' })).toBeDefined()
+  await ui.unmount()
+  await look('slate')
+  await look('my ember')
+  expect(printed.at(-1)).toBe(mine)
+  await look('delete my ember')
+  expect(JSON.stringify(await look('themes'))).not.toContain('My Ember')
+})

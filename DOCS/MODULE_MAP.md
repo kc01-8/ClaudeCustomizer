@@ -70,27 +70,41 @@ register module). `$` is Claude Code's `EngineInterface`.
 
 ## mods/project-look/ — terminal colours and background effects
 
-### hooks/register.tsx — command `/look …`, tools `set_look`, `set_effect`; `ui.render` Underlay; `session.end` resets
+### hooks/register.tsx — command `/look …`, tools `set_look`, `set_effect`; `ui.render` Underlay and Pane (the picker and Customize); `ui.focus`, `ui.close`; `session.end` resets
 ### hooks/look.ts
 - `type Look`, `NAMES` (six colour names), `contrast(a, b)`.
 - `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`.
 ### hooks/themes.ts
-- `THEMES: Record<string, Look>` — midnight, forest, ember, orchid, slate; the key is the `/look` word.
+- `THEMES: Record<string, Look>` — midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin; the key is the `/look` word.
+### hooks/picker.ts
+- `type Choice {key, look}`, `choicesOf(own, saved) -> Choice[]` (themes, then `saved:<name>`, then the project's own look as `own`).
+- `stepFrom(choices, worn, 1 | -1) -> Look`, `ownLookOf(own, worn, saved)`, `isSame(a, b)`, `isTheme(look)`.
+### hooks/editor.ts
+- `DIALS`, `type Change` — the Customize rows (background, colours, tone) and their two directions.
+- `turned(look, how) -> Look | undefined` — one step on the whole look; undefined at the end of the dial.
+- `customName(name)`, `isNamed(look, name)`, `savedFrom(stored) -> Look[]`, `withSaved(saved, look) -> Look[]`.
 ### hooks/effect.ts
 - `MOTIONS`, `AMOUNTS`, `type Layer`, `type Effect`, `type Mote`.
 - `upgraded(input)` — old stored format to new. `problemWithEffect(input)`.
 - `motesAt(effect, ground, tick, columns, rows) -> Mote[]` — deterministic positions, at most 220 cells.
 ### hooks/motes.tsx — client module (default export); 5 fps
 ### hooks/tty.py — writes stdin to the nearest ancestor process's `/dev/pts` terminal
-### types/index.d.ts — `Shades`; plugin state `project-look`
+### types/index.d.ts — `Shades`, `WornLook`, `Editing`, `Picker`; plugin state `project-look` (`shades`, `picker`)
 
 ## mods/project-panel/ — roadmap and changes side panel
 
-### hooks/register.tsx — command `/roadmap`; hooks `session.start`, `tool.call`, `turn.complete`; `ui.render` Pane
+### hooks/register.tsx — commands `/roadmap`, `/graphs`; `ui.key` (right arrow, keys of the big panel), `ui.message`, `ui.close`, `session.start`, `tool.call`, `turn.complete`; `ui.render` Pane `project-panel` (side) and `project-big`
 ### hooks/docs.ts
 - `changesOf(markdown) -> string[]` — six newest changelog headings.
+- `logOf(markdown, most) -> string` — the changelog from its newest release, comments removed. `linesOf(log, width) -> Line[]` — wrapped rows.
 - `roadmapOf(markdown) -> {doing, check, todo, done}` — sorted P1, P2, rest.
-### types/index.d.ts — `Item`, `Board`; plugin state `project-panel`
+### hooks/graphs.ts — pure; facts in, graphs out
+- `TITLES`, `GRAPHS`, `type GraphId` — all 24 graphs. `DEFAULTS[place]` — the nine each kind of folder starts with. `DISK` — those from `walk.py`.
+- `picksFrom(stored, place)`, `swapped(picks, at, isEmpty)`; `filesFrom`, `commitsFrom` — parse git output.
+- `graphsOf(facts)`, `diskGraphs(walk)` -> graphs by id; `named(items)`, `sizeText(bytes)`; `barOf`, `columnsOf` — block characters.
+### hooks/keys.tsx — client module; sends the keys while the panel fills the window
+### hooks/walk.py — `walk.py <folder> [seconds]`: JSON of disk use, file types, ages; reads names, sizes and times only
+### types/index.d.ts — `Item`, `Board`, `Graph`, `Place`, `Full`; plugin state `project-panel` (`board`, `full`)
 
 ## docs-system/ — bundled copy of the docs plugin (original lives in its own repo)
 

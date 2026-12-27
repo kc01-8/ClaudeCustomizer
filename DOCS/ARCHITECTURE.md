@@ -47,21 +47,22 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 | `DOCS/` format → `project-panel` `docs.ts` | See §4 |
 
 Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in sibling files (`explain.ts`,
-`look.ts`, `themes.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `kind.ts`), where most tests aim.
+`look.ts`, `themes.ts`, `picker.ts`, `editor.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `graphs.ts`, `kind.ts`), where most tests aim.
 
 ---
 
 ## 3. Key invariants — singletons, shared state, things you import rather than re-create
 
 - **`$.store`** is each mod's persistent storage. Keys: `off` (companion, message-frames, project-look),
-  `still` (project-look effects off), `character:<folder>`, `look:<folder>`, `effect:<folder>`.
+  `still` (project-look effects off), `character:<folder>`, `look:<folder>`, `own:<folder>` (the project's
+  own look, set aside when a theme is worn), `effect:<folder>`, `saved` (project-look: the person's own themes, all folders), `graphs:<folder>` (project-panel: the nine picked).
   `<folder>` is `CLAUDE_PROJECT_DIR`, falling back to the session's cwd, because cwd moves with `cd`.
-- **`atom` state** is what redraws the UI: `companion` `scene` and `character`, `project-look` `shades`,
-  `project-panel` `board`. The board carries `shape: 'board-3'`.
+- **`atom` state** is what redraws the UI: `companion` `scene` and `character`, `project-look` `shades` and `picker`,
+  `project-panel` `board` and `full`. The board carries `shape: 'board-4'`.
 - **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
   `upgraded()` converts effects stored in the first version's format; keep it.
-- **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`),
-  `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
+- **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`, `started`, `walking`, `hidPanel`, `lastTop`, `windowful`),
+  `project-look` (`cwd`, `effect`, `ground`, `painting`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
 
 ---
 
@@ -92,9 +93,19 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   row → `hover-help` strips colours, splits with `segmentsOf`, redraws with explanations.
 - **Look:** Claude calls `set_look` → `problemWith` (or the user types `/look <theme>` → `THEMES`) → `codesFor` → `tty.py` writes OSC codes to the terminal →
   saved in the store → `shades` published. `session.end` sends `RESET`.
+- **Theme picker:** `/look` → `picker` atom `{kept, shown, own, saved, editing}` → `ui.focus` by the person runs `tryOn` →
+  colours printed and `shades` published but nothing stored. A press (Enter or click) calls `wear`; `ui.close` runs
+  `leavePicker`, which puts `kept` back. Previews queue in `painting`, and one already passed over is skipped.
+- **Customize:** `c` sets `editing`; `shown` is then the draft → `turned` → `tryOn`. The draft always passes `problemWith`, so
+  it can always be saved. It needs its hotkey: arrowing down to the button previews every theme on the way. Swapping the
+  pane's rows leaves the focus bar at its old height, so call `$.ui.focus` after it (`pointAt`).
 - **Effect:** `set_effect` → `problemWithEffect` → `motes.tsx` draws `motesAt(tick)` in the `Underlay`, 5 fps.
 - **Companion:** turn and tool events → `activityOf` → `scene` atom → `body.tsx` beside the prompt, 3 fps.
 - **Panel:** `session.start` → `findProject` → `changesOf` + `roadmapOf` → `board`; file times polled every 3 s.
+- **Big panel:** right arrow → `ui.key` → pane `project-big` replaces the side panel → `placeOf` (docs, code or folder) → `full`.
+  Graphs: `git grep -c` + `git log --numstat` → `graphsOf`; `walk.py` (3 s, then up to 60 s) → `diskGraphs`, only when one is picked.
+  Home is never read with git. Claude Code seats a pane `full` only for a typed command or a pressed button, not for `ui.key`, so the
+  arrow opens it docked and Enter presses the button. Seated full, `ui.key` is silent and `keys.tsx` sends the keys instead.
 - **Docs keeper:** `turn.start` snapshots each project with `state.py`; `classic.Stop` compares with
   `undocumented` and blocks once per turn if code changed and no doc did.
 - **Images:** `prompt.submit` reads the bytes → `render.py` → `session.append` adds a `picture` row.
@@ -146,7 +157,7 @@ and can be rebuilt (§8).
 No build step. All commands run from the repo root.
 
 ```bash
-# Check and test every mod (28 tests on 2026-12-26)
+# Check and test every mod (42 tests on 2026-12-27)
 for m in mods/*; do claude plugin validate "$m" && claude plugin test "$m" || echo "FAILED $m"; done
 
 # Script syntax
