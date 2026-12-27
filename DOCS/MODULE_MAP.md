@@ -78,6 +78,8 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `THEMES: Record<key, Look>` — 23 themes. Classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
   corpo; pure: blackout, quote, abyss; wild: lsd, shroomz, nyan, vaporwave, matrix, doge, hotdog, lavalamp, disco.
 - `PARTS` — the picker's headings, by the first theme under each.
+### hooks/nyan.ts
+- `CAT`, `STAR: Pixels` — the pixel art of the Nyan Cat scene.
 ### hooks/scenes.ts
 - `SCENES: Record<name, Effect>` — the animated backgrounds of themes.
 ### hooks/picker.ts
@@ -89,7 +91,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `OPTIONS`, `switched(look, key) -> Look` — the rows for the graph style; each press goes to the next choice.
 - `customName(name)`, `isNamed(look, name)`, `savedFrom(stored) -> Look[]`, `withSaved(saved, look) -> Look[]`.
 ### hooks/effect.ts
-- `MOTIONS`, `AMOUNTS`, `type Layer`, `type Effect`, `type Mote`.
+- `MOTIONS`, `AMOUNTS`, `type Layer`, `type Pixels`, `type Effect`, `type Mote`.
 - `upgraded(input)` — old stored format to new. `problemWithEffect(input)`.
 - `motesAt(effect, ground, tick, columns, rows) -> Mote[]` — deterministic positions, at most 220 cells.
 ### hooks/motes.tsx — client module (default export); 5 fps

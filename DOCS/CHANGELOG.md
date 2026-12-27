@@ -13,6 +13,11 @@
 
 ---
 
+## 2026-12-27 — A proper Nyan Cat
+
+- **The Nyan Cat scene is pixel art now:** pop-tart body, running paws, waving tail, a longer wavy rainbow and bursting stars.
+- Scenes may use `pixels` (new `project-look/hooks/nyan.ts`); it replaces `trail`.
+
 ## 2026-12-27 — Kaleidoscope pies and mushroom charts
 
 - **The swirl fill** (LSD, Lava Lamp) draws pies as a kaleidoscope: shards in each slice's own colours.

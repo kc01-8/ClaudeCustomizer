@@ -96,7 +96,8 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   saved in the store → `shades` published. `session.end` sends `RESET`.
 - **Styles and scenes:** a look may have `style` (`ground`, `fill`, `outlines`; absent means `PLAIN_STYLE`) and `scene`, a key of `SCENES`.
   `shadesOf` publishes the style with the colours; `project-panel` hands it to `picture.py`, and `charts.ts` obeys ground and outlines only.
-  A worn scene wins over the folder's effect. Scenes may do what `set_effect` refuses: `isLoud`, `speed`, `trail`, over three colours.
+  A worn scene wins over the folder's effect. Scenes may do what `set_effect` refuses: `isLoud`, `speed`, `pixels`, over three colours.
+  `pixels` is art in half blocks, two pixels a cell; equal neighbours share one piece of text to keep the drawing light.
 - **See-through graphs:** `picture.py` leaves out every pixel of just the ground's colour, so scenes show behind. Only for kitty pictures
   and only while nothing moves; otherwise the page is solid, as text or scene cells would show through or punch holes in it.
 - **Updating a theme:** stores hold whole looks, so `currentOf` swaps a stored copy for the present theme by name and background.

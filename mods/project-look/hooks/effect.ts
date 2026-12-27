@@ -8,10 +8,13 @@ export type Layer = {
   sprites: string[][]
   colors: string[]
   amount: keyof typeof AMOUNTS
-  // Only the scenes of themes have these: a pace, and six colours in three rows flying behind.
+  // Only the scenes of themes have these: a pace, and pixel art drawn in place of the sprites.
   speed?: number
-  trail?: string[]
+  pixels?: Pixels
 }
+// Frames of rows of letters, each letter a colour, any other see-through; two rows of pixels fill one of text.
+// The trail is a rainbow flying behind, one colour a band.
+export type Pixels = { frames: string[][]; colors: Record<string, string>; trail?: string[] }
 // A loud effect is drawn in full colour, and its colours change as it goes.
 export type Effect = { name: string; layers: Layer[]; isLoud?: boolean }
 export type Mote = { x: number; y: number; text: string; color: string; ground?: string }
@@ -20,7 +23,8 @@ const MOST_COLUMNS = 9
 const MOST_ROWS = 3
 const MOST_CELLS = 220
 const MOST_LOUD_CELLS = 420
-const TRAIL = 18
+// In pixels: how long a rainbow is, one wave of it, one band, and how far it reaches in under the tail.
+const [TRAIL, WAVE, BAND, TUCK] = [64, 8, 3, 8]
 // Characters one cell wide in a terminal font, none that turns into an emoji.
 const GLYPH =
   /^[ -~\u00a1-\u00ac\u00ae-\u00ff\u16a0-\u16ea\u2022\u2219\u2500-\u25a9\u25ac-\u25b5\u25b7-\u25bf\u25c1-\u25fa\u2726\u2727\u2729-\u2732\u2735-\u273f\u2745\u2746\u2801-\u28ff]$/
@@ -88,6 +92,39 @@ const scatter = (a: number, b: number) => {
 const spread = (i: number, step: number) => (0.5 + i * step) % 1
 const wrap = (value: number, size: number) => ((Math.floor(value) % size) + size) % size
 
+// Pixel art at a place in the window, as half blocks; neighbours of the same colours share one piece of text.
+const drawnPixels = ({ frames, colors, trail }: Pixels, tick: number, left: number, top: number, columns: number, rows: number): Mote[] => {
+  const frame = frames[tick % frames.length] ?? []
+  const wide = frame[0]?.length ?? 0
+  const pixelAt = (x: number, y: number): string | undefined => {
+    const own = colors[frame[y]?.[x] ?? '']
+    if (own || !trail || x >= TUCK || x < TUCK - TRAIL) return own
+    // Every other stretch hangs a pixel lower, and they swap as it flies.
+    const isLow = (Math.floor((x + TRAIL) / WAVE) + Math.floor(tick / 2)) % 2 === 1
+
+    return trail[Math.floor((y - (isLow ? 1 : 0)) / BAND)]
+  }
+  const motes: Mote[] = []
+  for (let row = 0; row < Math.ceil(frame.length / 2); row += 1) {
+    if (top + row < 0 || top + row >= rows) continue
+    let last: Mote | undefined
+    for (let x = Math.max(trail ? TUCK - TRAIL : 0, -left); x < Math.min(wide, columns - left); x += 1) {
+      const [high, low] = [pixelAt(x, row * 2), pixelAt(x, row * 2 + 1)]
+      const color = high ?? low
+      if (!color) {
+        last = undefined
+        continue
+      }
+      const text = high === low ? '█' : high ? '▀' : '▄'
+      const ground = high && low && high !== low ? low : undefined
+      if (last && last.color === color && last.ground === ground && last.text.startsWith(text)) last.text += text
+      else motes.push((last = { x: left + x, y: top + row, text, color, ...(ground ? { ground } : {}) }))
+    }
+  }
+
+  return motes
+}
+
 // Where everything is at one tick (five a second). Colours stay muted toward the
 // ground, so an effect is never as strong as the words.
 export const motesAt = (effect: Effect, ground: string, tick: number, columns: number, rows: number): Mote[] => {
@@ -100,9 +137,12 @@ export const motesAt = (effect: Effect, ground: string, tick: number, columns: n
       const i = n + depth * 29
       const sprite = layer.sprites[n % layer.sprites.length] ?? ['·']
       const frame = (sprite[Math.floor(tick / 3 + scatter(i, 7) * 6) % sprite.length] ?? '·').split('\n')
-      const wide = Math.max(...frame.map(row => row.length))
+      const art = layer.pixels?.frames[0]
+      const wide = art ? (art[0]?.length ?? 0) : Math.max(...frame.map(row => row.length))
+      const tall = art ? Math.ceil(art.length / 2) : frame.length
+      const behind = layer.pixels?.trail ? TRAIL : 0
       // Room past each edge, so a sprite slides in and out instead of popping.
-      const [spanX, spanY] = [columns + wide * 2, rows + frame.length * 2]
+      const [spanX, spanY] = [columns + wide * 2 + behind, rows + tall * 2]
       const speed = (0.08 + scatter(i, 3) * 0.14) * (layer.speed ?? 1)
       let x = spread(i, 0.7548776662) * spanX
       let y = spread(i, 0.569840291) * spanY
@@ -136,24 +176,20 @@ export const motesAt = (effect: Effect, ground: string, tick: number, columns: n
         x += Math.sin(tick * 0.06 + i) * 1.5
         y += tick * speed * (layer.motion === 'rise' ? -1 : 1)
       }
-      if (effect.isLoud) share = layer.trail ? 1 : Math.min(1, share * 1.9)
+      if (effect.isLoud) share = Math.min(1, share * 1.9)
       if (share < 0.08) continue
-      const [left, top] = [wrap(x, spanX) - wide, wrap(y, spanY) - frame.length]
+      const [left, top] = [wrap(x, spanX) - wide, wrap(y, spanY) - tall]
       const hue = n + (effect.isLoud ? Math.floor(tick / 5) : 0)
       const color = mix(layer.colors[hue % layer.colors.length] ?? '#ffffff', ground, share)
-      if (layer.trail)
-        for (let row = 0; row < 3; row += 1)
-          for (let back = 1; back <= TRAIL; back += 1) {
-            // Every other pair of cells hangs lower, which makes the wave.
-            const isLow = Math.floor((back + Math.floor(tick / 2)) / 3) % 2 === 1
-            const [at, down] = [left - back, top + row]
-            if (at < 0 || at >= columns || down < 0 || down >= rows) continue
-            const [high = color, low = color] = isLow
-              ? [row === 0 ? ground : layer.trail[row * 2 - 1], layer.trail[row * 2]]
-              : layer.trail.slice(row * 2, row * 2 + 2)
-            cells += 1
-            motes.push({ x: at, y: down, text: '▀', color: high, ground: low })
-          }
+      if (layer.pixels) {
+        const drawn = drawnPixels(layer.pixels, tick + (count > 1 ? i : 0), left, top, columns, rows)
+        cells += drawn.length
+        if (cells > MOST_LOUD_CELLS) return motes
+        // What has a trail flies in front of the rest.
+        if (layer.pixels.trail) motes.push(...drawn)
+        else motes.unshift(...drawn)
+        continue
+      }
       for (const [down, row] of frame.entries()) {
         if (top + down < 0 || top + down >= rows) continue
         const shown = row.slice(Math.max(0, -left), Math.max(0, columns - left))

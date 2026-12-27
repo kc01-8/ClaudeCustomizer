@@ -1,3 +1,4 @@
+import { CAT, STAR } from './nyan'
 import type { Effect } from './effect'
 
 const still = (...sprites: string[]) => sprites.map(sprite => [sprite])
@@ -80,12 +81,8 @@ export const SCENES: Record<string, Effect> = {
     name: 'Nyan cat',
     isLoud: true,
     layers: [
-      {
-        motion: 'drift', amount: 'one', speed: 5, colors: ['#ff99cc', '#ffb3d9'],
-        sprites: [['╭───/\\_/\\\n│•∙•(o.o)\n╰┬┬──┬┬─╯', '╭───/\\_/\\\n│∙•∙(o.o)\n╰─┬┬──┬┬╯']],
-        trail: ['#ff3344', '#ff9933', '#ffee33', '#33ee55', '#33aaff', '#aa66ff'],
-      },
-      { motion: 'drift-left', sprites: [['·', '+', '✦', '✧', '+']], colors: ['#ffffff', '#ffffcc'], amount: 'some', speed: 3 },
+      { motion: 'drift', amount: 'one', speed: 5, sprites: [], colors: ['#ff99cc'], pixels: CAT },
+      { motion: 'drift-left', amount: 'few', speed: 3, sprites: [], colors: ['#ffffff'], pixels: STAR },
     ],
   },
   sunset: {
