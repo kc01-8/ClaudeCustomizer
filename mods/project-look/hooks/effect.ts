@@ -24,7 +24,7 @@ const MOST_ROWS = 3
 const MOST_CELLS = 220
 const MOST_LOUD_CELLS = 420
 // In pixels: how long a rainbow is, one wave of it, one band, and how far it reaches in under the tail.
-const [TRAIL, WAVE, BAND, TUCK] = [36, 4, 2, 4]
+const [TRAIL, WAVE, BAND, TUCK] = [64, 8, 3, 8]
 // Characters one cell wide in a terminal font, none that turns into an emoji.
 const GLYPH =
   /^[ -~\u00a1-\u00ac\u00ae-\u00ff\u16a0-\u16ea\u2022\u2219\u2500-\u25a9\u25ac-\u25b5\u25b7-\u25bf\u25c1-\u25fa\u2726\u2727\u2729-\u2732\u2735-\u273f\u2745\u2746\u2801-\u28ff]$/

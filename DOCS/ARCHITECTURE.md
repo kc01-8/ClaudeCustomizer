@@ -98,6 +98,11 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   `shadesOf` publishes the style with the colours; `project-panel` hands it to `picture.py`, and `charts.ts` obeys ground and outlines only.
   A worn scene wins over the folder's effect. Scenes may do what `set_effect` refuses: `isLoud`, `speed`, `pixels`, over three colours.
   `pixels` is art in half blocks, two pixels a cell; equal neighbours share one piece of text to keep the drawing light.
+- **Nyan Cat as pictures:** on kitty-protocol terminals the `Underlay` hook draws nothing for the `nyan` scene and holds `nyan.py fly` open
+  instead, telling it `front` (graphs page up, read from `project-panel`'s `full`, a `Shaped` value) or `back`. It ends when its input does,
+  and then deletes its pictures. Each step is one `write`, so it cannot land inside Claude Code's own output. Negative `z` puts a picture
+  under text and under cells with a background. Its `way` is a copy of the one in `picture.py`: change both.
+- **Konsole ignores OSC 111**, so a theme's background stays in the tab after Claude Code ends.
 - **See-through graphs:** `picture.py` leaves out every pixel of just the ground's colour, so scenes show behind. Only for kitty pictures
   and only while nothing moves; otherwise the page is solid, as text or scene cells would show through or punch holes in it.
 - **Updating a theme:** stores hold whole looks, so `currentOf` swaps a stored copy for the present theme by name and background.

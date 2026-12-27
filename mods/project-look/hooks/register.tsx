@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { Child, EngineInterface, Register } from 'claude-code'
 
 import type { Style } from '../types'
 import { customName, DIALS, isNamed, OPTIONS, savedFrom, switched, turned, withSaved } from './editor'
@@ -8,6 +8,7 @@ import { AMOUNTS, MOTIONS, problemWithEffect, upgraded } from './effect'
 import type { Effect } from './effect'
 import { codesFor, NAMES, PLAIN_STYLE, problemWith, RESET, shadesOf } from './look'
 import type { Look } from './look'
+import { CAT, STAR } from './nyan'
 import { choicesOf, currentOf, isSame, ownLookOf, stepFrom } from './picker'
 import { SCENES } from './scenes'
 import { PARTS, THEMES } from './themes'
@@ -39,6 +40,45 @@ let ground = PLAIN_GROUND
 // The scene of the theme that is on, drawn in place of the folder's own effect.
 let scene: Effect | undefined
 let isStill = false
+
+// Nyan Cat flies as real pictures where the terminal takes them: nyan.py, held open while its scene shows.
+let canFly = false
+let wanted: 'front' | 'back' | undefined
+let flown: typeof wanted
+let cat: Child | undefined
+let flying: Promise<void> = Promise.resolve()
+const fly = ($: EngineInterface, where: typeof wanted) => {
+  if (where === wanted) return flying
+  wanted = where
+  flying = flying
+    .then(async () => {
+      if (wanted === flown) return
+      const next = wanted
+      if (next && !cat) {
+        const env = await $.process.hookEnv()
+        cat = (await $.process.open({ argv: ['python3', '-I', `${$.plugin.root}/hooks/nyan.py`, 'fly'], env })).token
+        await $.process.send({ token: cat, text: `${JSON.stringify({ cat: CAT, star: STAR })}\n` })
+      }
+      if (cat && next) await $.process.send({ token: cat, text: `${next}\n` })
+      else if (cat) {
+        const token = cat
+        cat = undefined
+        // It takes its pictures away and ends by itself.
+        await $.process.end({ token })
+        while (!('exit' in (await $.process.read({ token })))) continue
+      }
+      flown = next
+    })
+    .catch(error => {
+      // Characters will do.
+      canFly = false
+      cat = flown = wanted = undefined
+      $.ui.log(String(error), { to: 'debug' })
+      $.ui.invalidate('ui.render')
+    })
+
+  return flying
+}
 
 const wornIn = async ($: EngineInterface) => currentOf((await $.store.get(`look:${cwd}`)) as Look | undefined)
 
@@ -260,6 +300,10 @@ export const register: Register = on => {
       scene = isOff ? undefined : SCENES[saved?.scene ?? '']
       const kept = await keptEffect($, cwd)
       isStill = (await $.store.get('still')) === true
+      const able = await $.process
+        .run(['python3', '-I', `${$.plugin.root}/hooks/nyan.py`, 'which'], { env: await $.process.hookEnv() })
+        .catch(() => undefined)
+      canFly = able?.stdout.trim() === 'kitty'
       effect = isOff || isStill ? undefined : kept
       $.ui.invalidate('ui.render')
     }
@@ -310,8 +354,17 @@ export const register: Register = on => {
     }
   })
 
-  on('ui.render', { component: 'Underlay' }, ($, e, next) => {
+  on('ui.render', { component: 'Underlay' }, async ($, e, next) => {
     const shown = isStill ? undefined : (scene ?? effect)
+    if (canFly && e.surface === 'terminal') {
+      const isCat = shown !== undefined && shown === SCENES.nyan
+      // In front of the graphs page, which project-panel draws when it is there; under the words of the conversation.
+      const page = isCat
+        ? ((await read($, { plugin: 'project-panel', key: 'full' } as never).catch(() => undefined)) as { value?: unknown } | undefined)
+        : undefined
+      void fly($, isCat ? (page?.value ? 'front' : 'back') : undefined)
+      if (isCat) return next(e)
+    }
     if (shown === undefined || e.surface !== 'terminal') return next(e)
     const { Client } = $.ui.resolve(e)
 

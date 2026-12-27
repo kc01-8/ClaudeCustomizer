@@ -4,7 +4,7 @@
 
 Themes, live graphs and a little animated companion for [Claude Code](https://claude.com/claude-code).
 
-![Nyan Cat flying behind the graphs page](screenshots/nyan.gif)
+![Nyan Cat flying over the graphs page](screenshots/nyan.gif)
 
 ```bash
 git clone https://github.com/kc01-8/ClaudeCustomizer

@@ -31,6 +31,9 @@ starting, claim what you take, and don't duplicate.
 | Graphs page: right arrow fills the window with a 3x3 grid of line, bar and pie charts in the theme's colours, as sharp pictures in terminals that show them | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | 80s Corpo theme, high-contrast RGB | 🚧 built, to check | kc / main | `project-look`; installed; `/look corpo` |
 | Wild themes, theme scenes, graph styles (clear, quote ground, flat, rainbow…); standard themes updated | 🚧 built, to check | kc / main | `project-look`, `project-panel`; installed; restart Claude Code first |
+| Nyan Cat as a real picture in front of the graphs | 🚧 built, to check | kc / main | `project-look`; installed; restart Claude Code first |
+| Sunrise and sunset theme that follows the time of day | 🔲 | — | Idea from the user |
+| Dynamic theming: colours and glow that follow the project's progress, commits and tests | 🔲 | — | Idea from the user; which signals is still open |
 | README with screenshots | 🚧 built, to check | kc / main | On GitHub |
 | Side panel: long lines wrap | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | Remove the expired 2x promotion | 🔲 | — | Ends 2027-01-04 UTC; `scripts/usage-promos.json`. Harmless if left |

@@ -267,6 +267,8 @@ const openGraphs = async ($: EngineInterface) => {
 const closeGraphs = async ($: EngineInterface) => {
   if (!isUp) return
   isUp = false
+  // Measured again next time: rows that a command took for a moment must not stay lost.
+  fit = { window: '', rows: 0 }
   await paint($, '')
   await update($, full, () => null)
   if (!hidPanel) return

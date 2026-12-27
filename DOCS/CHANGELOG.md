@@ -16,8 +16,10 @@
 ## 2026-12-27 — A proper Nyan Cat
 
 - **The Nyan Cat scene is pixel art now:** pop-tart body, running paws, waving tail, a longer wavy rainbow and bursting stars.
-  About 21 characters wide and 7 lines tall.
+- **Konsole, kitty and Ghostty show it as a real picture** (new `project-look/hooks/nyan.py`): the full sprite, about 17 characters wide,
+  in front of the graphs page and under the words of the conversation. Other terminals get it in larger blocks.
 - Scenes may use `pixels` (new `project-look/hooks/nyan.ts`); it replaces `trail`.
+- Fixed: graphs opened right after a command could stay too short, with old text showing through.
 
 ## 2026-12-27 — Kaleidoscope pies and mushroom charts
 

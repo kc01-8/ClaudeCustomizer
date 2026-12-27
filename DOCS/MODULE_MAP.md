@@ -78,6 +78,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `THEMES: Record<key, Look>` — 23 themes. Classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
   corpo; pure: blackout, quote, abyss; wild: lsd, shroomz, nyan, vaporwave, matrix, doge, hotdog, lavalamp, disco.
 - `PARTS` — the picker's headings, by the first theme under each.
+### hooks/nyan.py — `which` (kitty or text), `fly` (flies the cat and stars as pictures until stdin closes)
 ### hooks/nyan.ts
 - `CAT`, `STAR: Pixels` — the pixel art of the Nyan Cat scene.
 ### hooks/scenes.ts
