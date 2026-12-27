@@ -41,7 +41,7 @@ const begin = async ($: any, on: any) => {
 
 test('steps go round the ends, and start at an end when nothing is worn', async () => {
   const all = choicesOf(OWN)
-  expect(all.length).toBe(27)
+  expect(all.length).toBe(28)
   expect(stepFrom(all, null, 1)).toEqual(midnight)
   expect(stepFrom(all, null, -1)).toEqual(OWN)
   expect(stepFrom(all, OWN, 1)).toEqual(midnight)

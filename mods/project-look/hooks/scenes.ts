@@ -1,5 +1,6 @@
 import { CAT, STAR } from './nyan'
 import type { Effect } from './effect'
+import { campfireAt } from './campfire'
 import { sceneAt } from './sky'
 import { sceneIn } from './weather'
 import { worldAt } from './world'
@@ -12,6 +13,7 @@ export const SCENES: Record<string, Effect> = {
   sky: sceneAt(new Date(2026, 2, 21, 12)),
   world: worldAt(40),
   weather: sceneIn('clear'),
+  campfire: campfireAt({ days: 7, isToday: true }),
   stars: {
     name: 'Night sky',
     layers: [

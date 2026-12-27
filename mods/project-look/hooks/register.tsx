@@ -4,13 +4,16 @@ import type { Child, EngineInterface, Register } from 'claude-code'
 import type { Style } from '../types'
 import { customName, DIALS, isNamed, OPTIONS, savedFrom, switched, turned, withSaved } from './editor'
 import type { Change } from './editor'
-import { AMOUNTS, faded, MOTIONS, problemWithEffect, upgraded } from './effect'
+import { AMOUNTS, faded, mix, MOTIONS, problemWithEffect, upgraded } from './effect'
 import type { Effect } from './effect'
 import { LASTS } from './glow'
 import type { Glow } from './glow'
 import { heatOf, isCommit, isPush } from './heat'
+import { milestone } from './milestone'
+import type { Tally } from './milestone'
 import { lookNow, sceneNow } from './living'
 import type { Now } from './living'
+import type { Streak } from './campfire'
 import { codesFor, NAMES, PLAIN_STYLE, problemWith, RESET, shadesOf } from './look'
 import type { Look } from './look'
 import { CAT, STAR } from './nyan'
@@ -53,11 +56,15 @@ let isStill = false
 // or, for a living theme, lit by the time of day or the tests; that is never remembered as the look.
 let base: Look | null = null
 let painted = ''
-const live: Now = { at: new Date(0), heat: 0, growth: 0, weather: 'fair' }
+const live: Now = { at: new Date(0), heat: 0, growth: 0, weather: 'fair', streak: { days: 0, isToday: false } }
 // Whether colours and glows follow the work: /look dynamic.
 let isDynamic = true
 let glow: { kind: Glow; id: number } | undefined
-let seen: { commit: string; push: string } | undefined
+let seen: { commit: string; push: string; key: string; tally: Tally } | undefined
+// Claude asked something at the end of its turn and waits for the answer.
+let isAsking = false
+// A question or a permission box is open. Nothing is drawn behind those, so the whole ground is tinted instead.
+let isBoxOpen = false
 let timer: { cancel: () => void } | undefined
 const CHECK_EVERY = 20_000
 const LIGHT_STEP = 5 * 60_000
@@ -104,6 +111,13 @@ const fly = ($: EngineInterface, where: typeof wanted) => {
 const wornIn = async ($: EngineInterface) => currentOf((await $.store.get(`look:${cwd}`)) as Look | undefined)
 
 // Colours the tab as the look is at this moment, printing only what changed.
+const NEEDED = '#ffc83c'
+const tint = async ($: EngineInterface) => {
+  const look = base && lookNow(base, live)
+  if (!look || !isDynamic) return
+  const lit = isBoxOpen ? mix(NEEDED, ground, 0.12) : ground
+  if (problemWith({ ...look, background: lit }) === undefined) await print($, `\x1b]11;${lit}\x07`)
+}
 const paintNow = async ($: EngineInterface) => {
   live.at = new Date(Math.floor((await $.clock.now()) / LIGHT_STEP) * LIGHT_STEP)
   // While the picker is open the themes show their own colours.
@@ -120,6 +134,7 @@ const paintNow = async ($: EngineInterface) => {
     await publish($, look ?? undefined)
   } else if (isSceneSame) return
   $.ui.invalidate('ui.render')
+  if (isBoxOpen) await tint($)
 }
 
 // One at a time, so that a check of the folder and a choice in the picker never print over each other.
@@ -152,14 +167,19 @@ const play = ($: EngineInterface, kind: Glow) => {
 // Looks at the folder's git work: how much is uncommitted, how much was ever done, and what is new since last time.
 const lookAtWork = async ($: EngineInterface) => {
   if ((await $.store.get('off')) === true) return
-  const ran = await $.process.run(['python3', '-I', `${$.plugin.root}/hooks/pulse.py`, cwd])
+  const ran = await $.process.run(['python3', '-I', `${$.plugin.root}/hooks/pulse.py`, cwd, ...(seen ? [seen.key] : [])])
   const line = ran.stdout.trim()
   if (line.startsWith('{')) {
-    const work = JSON.parse(line) as { commit: string; push: string; changed: string; untracked: number; commits: number; done: number }
+    const work = JSON.parse(line) as { commit: string; push: string; changed: string; untracked: number; done: number; open: number; key: string; commits?: number; streak?: Streak }
     live.heat = heatOf(work.changed, work.untracked)
-    live.growth = work.commits + work.done * 3
-    const kind = isPush(seen?.push, work.push) ? 'push' : isCommit(seen?.commit, work.commit) ? 'commit' : undefined
-    seen = { commit: work.commit, push: work.push }
+    if (work.streak) live.streak = work.streak
+    const tally = { commits: work.commits ?? seen?.tally.commits ?? 0, days: live.streak.days, open: work.open, done: work.done }
+    live.growth = tally.commits + tally.done * 3
+    const isCommitted = isCommit(seen?.commit, work.commit)
+    const reached = milestone(seen?.tally, tally, isCommitted)
+    const kind = reached ? 'fireworks' : isPush(seen?.push, work.push) ? 'push' : isCommitted ? 'commit' : undefined
+    seen = { commit: work.commit, push: work.push, key: work.key, tally }
+    if (reached && isDynamic) $.ui.toast(reached, { timeoutMs: 9000 })
     if (kind && isDynamic && !isStill) play($, kind)
   }
   await paint($)
@@ -297,6 +317,12 @@ const wearNone = async ($: EngineInterface) => {
   await update($, picker, now => now && { ...now, kept: null, shown: null, editing: null })
 }
 
+const setBoxOpen = ($: EngineInterface, isOpen: boolean) => {
+  if (isOpen === isBoxOpen) return
+  isBoxOpen = isOpen
+  painter = painter.then(() => tint($)).catch(() => undefined)
+}
+
 const setDynamic = async ($: EngineInterface, isOn: boolean) => {
   isDynamic = isOn
   if (isOn) await $.store.delete('still-colours')
@@ -324,7 +350,7 @@ export const register: Register = on => {
       isMine = true
       await $.command.register({
         name: 'look',
-        description: `Terminal colours and effects: /look opens the theme picker; or /look next, prev, delete <saved theme>, ${Object.keys(THEMES).join(', ')}, off, on, reset, effects off, effects on, dynamic off, dynamic on`,
+        description: `Terminal colours and effects: /look opens the theme picker; or /look next, prev, delete <saved theme>, ${Object.keys(THEMES).join(', ')}, off, on, reset, effects off, effects on, dynamic off, dynamic on, fireworks`,
       })
       await $.tool.register({
         name: 'set_look',
@@ -473,6 +499,39 @@ export const register: Register = on => {
     }
   })
 
+  // Waiting for the person, and no longer: a box opened, the tool it was about started, a call ended, a turn began or ended.
+  on('ui.render', { component: ['Ask', 'AskUserQuestion'] }, ($, e, next) => {
+    if (isMine) setBoxOpen($, true)
+
+    return next(e)
+  })
+  on('tool.run', ($, e, next) => {
+    if (e.tool !== 'AskUserQuestion') setBoxOpen($, false)
+
+    return next(e)
+  })
+  on('tool.call', async ($, e, next) => {
+    const ran = await next(e)
+    setBoxOpen($, false)
+
+    return ran
+  })
+  on('turn.start', ($, e, next) => {
+    if (e.agentId === undefined) isAsking = false
+
+    return next(e)
+  })
+  on('turn.complete', async ($, e, next) => {
+    const result = await next(e)
+    if (e.agentId === undefined) {
+      setBoxOpen($, false)
+      isAsking = !e.isAborted && /\?[*_)"']*$/.test(e.answer.trim())
+      $.ui.invalidate('ui.render')
+    }
+
+    return result
+  })
+
   // A command may have committed, changed files or run the tests.
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const ran = await next(e)
@@ -494,34 +553,41 @@ export const register: Register = on => {
     const page = shown
       ? ((await read($, { plugin: 'project-panel', key: 'full' } as never).catch(() => undefined)) as { value?: unknown } | undefined)
       : undefined
+    let isFlying = false
     if (canFly && e.surface === 'terminal') {
       const isCat = shown !== undefined && shown === SCENES.nyan
       // In front of the graphs page; under the words of the conversation.
       void fly($, isCat ? (page?.value ? 'front' : 'back') : undefined)
-      if (isCat && !glow) return next(e)
+      isFlying = isCat
     }
-    if ((shown === undefined && !glow) || e.surface !== 'terminal') return next(e)
-    const { Client } = $.ui.resolve(e)
-    // A glow takes the scene's place for the moments it lasts.
-    if (glow)
-      return (
-        <Client
-          key={`burst:${glow.id}`}
-          module="./burst.tsx"
-          props={{ glow: glow.kind, ground, colors: burstColours() }}
-          width={e.props.columns}
-          height={e.props.rows}
-        />
-      )
+    // Only on a theme's own ground, as the person's is not known.
+    const edge = !base || isStill || !isDynamic ? undefined : e.props.isWorking ? base.cyan : isAsking ? NEEDED : undefined
+    const drawn = isFlying ? undefined : shown
+    if ((!drawn && !glow && !edge) || e.surface !== 'terminal') return next(e)
+    const { Box, Client } = $.ui.resolve(e)
+    const size = { width: e.props.columns, height: e.props.rows }
+    const whole = { position: 'absolute', left: 0, top: 0, ...size } as const
 
     return (
-      <Client
-        key="motes"
-        module="./motes.tsx"
-        props={{ effect: page?.value && shown ? faded(shown, ground, 0.4) : shown, ground }}
-        width={e.props.columns}
-        height={e.props.rows}
-      />
+      <Box {...size}>
+        {edge && (
+          <Box key="edge" {...whole}>
+            <Client key="edge" module="./edge.tsx" props={{ ground, color: edge }} width={size.width} height={size.height} />
+          </Box>
+        )}
+        {/* A glow takes the scene's place for the moments it lasts. */}
+        {glow ? (
+          <Box key="glow" {...whole}>
+            <Client key={`burst:${glow.id}`} module="./burst.tsx" props={{ glow: glow.kind, ground, colors: burstColours() }} width={size.width} height={size.height} />
+          </Box>
+        ) : (
+          drawn && (
+            <Box key="scene" {...whole}>
+              <Client key="motes" module="./motes.tsx" props={{ effect: page?.value ? faded(drawn, ground, 0.4) : drawn, ground }} width={size.width} height={size.height} />
+            </Box>
+          )
+        )}
+      </Box>
     )
   })
 
@@ -551,10 +617,16 @@ export const register: Register = on => {
 
       return { text: isOn ? 'Effects are on.' : 'Effects are off. The colours stay.' }
     }
+    if (asked === 'fireworks') {
+      if (isStill || (await $.store.get('off')) === true) return { text: 'Effects are off. /look effects on turns them back on.' }
+      play($, 'fireworks')
+
+      return { text: 'Fireworks!' }
+    }
     if (asked === 'dynamic' || asked === 'dynamic on' || asked === 'dynamic off') {
       await setDynamic($, asked === 'dynamic' ? !isDynamic : asked === 'dynamic on')
 
-      return { text: isDynamic ? 'Colours and glows follow your work: commits, pushes and uncommitted changes.' : 'Colours and glows no longer follow your work.' }
+      return { text: isDynamic ? 'Colours and glows follow your work: commits, pushes, milestones, uncommitted changes, and Claude working or waiting for you.' : 'Colours and glows no longer follow your work.' }
     }
     if (asked === 'on') {
       await $.store.delete('off')
@@ -610,7 +682,7 @@ export const register: Register = on => {
       return { text: `Themes: ${Object.keys(THEMES).join(', ')}.${yours} Put one on with /look <theme>.` }
     }
 
-    return { text: 'Use /look to open the theme picker, /look next, /look prev, /look themes to list the themes, /look <theme>, /look delete <saved theme>, /look off, /look on, /look reset, /look effects off, /look effects on, /look dynamic off or /look dynamic on. Or ask Claude for the look you want.' }
+    return { text: 'Use /look to open the theme picker, /look next, /look prev, /look themes to list the themes, /look <theme>, /look delete <saved theme>, /look off, /look on, /look reset, /look effects off, /look effects on, /look dynamic off, /look dynamic on or /look fireworks. Or ask Claude for the look you want.' }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -701,7 +773,7 @@ export const register: Register = on => {
         )}
         <Box>
           <Button key="dynamic" hotkey="d" onPress={() => setDynamic($, !isDynamic)}>
-            {`React to my commits: ${isDynamic ? 'on' : 'off'} (d)`}
+            {`React to my work: ${isDynamic ? 'on' : 'off'} (d)`}
           </Button>
         </Box>
       </Box>

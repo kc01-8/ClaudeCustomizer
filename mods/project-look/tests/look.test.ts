@@ -38,7 +38,7 @@ test('the tool prints the colours, and the end of the session resets them', asyn
 })
 
 test('every standard theme is readable', async () => {
-  expect(Object.keys(THEMES).length).toBe(26)
+  expect(Object.keys(THEMES).length).toBe(27)
   for (const theme of Object.values(THEMES)) expect(`${theme.name}: ${problemWith(theme)}`).toBe(`${theme.name}: undefined`)
 })
 

@@ -44,7 +44,8 @@ rebuilds the zip.
 - **Looks and effects:** Claude picks them to suit the project, and they are remembered for the folder. Your own
   colours return when the session ends.
 - **Your work shows:** a commit sends a wave of light across the window, a push launches a rocket, and the colours warm up as
-  uncommitted changes pile up. Three themes go further: Sunrise & Sunset, Growing World and Test Weather.
+  uncommitted changes pile up. The window's edge breathes while Claude works and turns gold when it waits for you. Fireworks mark round
+  numbers of commits, long streaks and a finished roadmap. Four themes go further: Sunrise & Sunset, Growing World, Test Weather and Campfire.
 - **Pasted images** are drawn in the chat, with a button for the full size.
 - **Notifications** appear when Claude finishes or needs you, unless that terminal has focus. `/notify` changes that.
 - **Docs reminder:** in a project with `DOCS/`, Claude is reminded once per turn if it changed code but no docs.
@@ -64,7 +65,8 @@ rebuilds the zip.
 | `/look on`, `off` | Turns colours and effects on or off everywhere |
 | `/look reset` | Forgets this folder's look and effect |
 | `/look effects on`, `/look effects off` | Turns only the animation on or off |
-| `/look dynamic on`, `/look dynamic off` | Whether colours and glows follow commits, pushes and uncommitted changes |
+| `/look dynamic on`, `/look dynamic off` | Whether colours and glows follow your work: commits, pushes, milestones, uncommitted changes, Claude working or waiting |
+| `/look fireworks` | Shows the fireworks |
 | `/notify` | Notification settings: which, only after long turns, quiet hours, sounds, message text, how long they stay. Enter changes a row, `t` sends a test |
 | `/notify on`, `off`, `test` | Turns notifications on or off, or sends one now |
 | `/frames on`, `off` | Turns message frames on or off |

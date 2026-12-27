@@ -37,7 +37,8 @@ Restart Claude Code, then type `/look` to pick a theme and press **→** at the 
 | **Vaporwave** | **Abyss** |
 | ![Vaporwave theme](screenshots/vaporwave.png) | ![Abyss theme](screenshots/abyss.png) |
 
-Sunrise & Sunset follows your clock, Growing World grows as you commit, and Test Weather storms when tests fail.
+Sunrise & Sunset follows your clock, Growing World grows as you commit, Test Weather storms when tests fail, and Campfire
+(`/look campfire`) burns bigger with each day in a row you commit.
 
 Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Press `c` on any theme in `/look` to make your own version.
 
@@ -52,7 +53,8 @@ Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Pres
 <img align="right" width="300" alt="Project panel" src="screenshots/panel.png">
 
 - **Graphs** (**→** or `/graphs`): nine live charts of your project.
-- **Reacts to your work:** a wave of light on a commit, a rocket on a push, warmer colours as uncommitted changes pile up (`/look dynamic off` stops it).
+- **Reacts to your work:** a wave of light on a commit, a rocket on a push, warmer colours as uncommitted changes pile up,
+  a glowing edge while Claude works or waits for you, and fireworks at milestones (`/look dynamic off` stops it).
 - **Project panel** (`/roadmap`): roadmap and recent changes.
 - **Message frames** (`/frames on`, `/frames off`): a border around each message.
 - **Companion** (`/companion on`, `/companion off`): a tiny Claude that acts out what Claude is doing.

@@ -66,7 +66,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 - **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
   `upgraded()` converts effects stored in the first version's format; keep it.
 - **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`, `started`, `walking`, `hidPanel`, `lastTop`, `windowful`),
-  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`, `painter`, `base`, `painted`, `live`, `isDynamic`, `glow`, `seen`, `timer`, `looking`), `companion` (`after`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
+  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`, `painter`, `base`, `painted`, `live`, `isDynamic`, `glow`, `seen`, `isAsking`, `isBoxOpen`, `timer`, `looking`), `companion` (`after`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
 
 ---
 
@@ -117,6 +117,11 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   `lookNow(base, live)` only if it differs from `painted`. `base` is the look as chosen; the shifted one is never stored or compared.
   The time counts in steps of five minutes, because new `shades` redraw the graphs. No heat while the picker is open.
   Commits and pushes are read from the newest reflog lines, so those made outside Claude count; `glow` then replaces the scene for some seconds.
+- **Working glow:** the `Underlay` hook draws `edge.tsx` while `isWorking`, or while `isAsking` (the last answer ended in a question). Claude
+  Code hides the underlay behind permission and question boxes, so `tint` changes the terminal's own background instead: on when `Ask` or
+  `AskUserQuestion` is drawn, off when the tool runs, the call ends or the turn does.
+- **Milestones** compare two checks of the folder. Commit and streak marks need a commit just made here, or a checkout would set them off.
+  History is counted again only when HEAD or the date changed (`key`).
 - **Living themes** are the ones whose colours equal `THEMES.sunrise` or `THEMES.weather`; customized copies keep their own colours but the living scene.
   The weather comes from `testsIn` on Bash calls and is kept in the store.
 - **Behind the graphs page** pixel scenes are `faded`, or labels cannot be read.
@@ -194,7 +199,7 @@ and can be rebuilt (§8).
 - **hover-help replaces the `StatusLine` drawing** without calling `next(e)`, hiding what mods beneath it draw.
   `claude plugin test` prints advice about this.
 - **Duplicated on purpose or by drift:** `shadesNow` (hover-help, project-panel), the "ends in a question"
-  pattern (companion, message-frames), the `#0b1220` card ground (hover-help, message-frames, project-panel, `QUOTE` in project-look).
+  pattern (companion, message-frames, project-look), the `#0b1220` card ground (hover-help, message-frames, project-panel, `QUOTE` in project-look).
   Change them together.
 
 ---

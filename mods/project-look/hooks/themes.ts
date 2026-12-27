@@ -73,6 +73,11 @@ export const THEMES: Record<string, Look> = {
     yellow: '#ecd28a', blue: '#8bbbe6', magenta: '#cba9e3', cyan: '#86cfd8',
     style: { ground: 'clear', fill: 'fade', outlines: true }, scene: 'weather',
   },
+  campfire: {
+    name: 'Campfire', background: '#120d1a', text: '#f7ebdf', red: '#ff7a5c', green: '#a5d882',
+    yellow: '#ffc860', blue: '#8fa8f0', magenta: '#e394c8', cyan: '#7fd0cc',
+    style: { ground: 'clear', fill: 'fade', outlines: false }, scene: 'campfire',
+  },
   blackout: {
     name: 'Blackout', background: '#000000', text: '#ffffff', red: '#ff4040', green: '#2bff6b',
     yellow: '#ffd800', blue: '#4c8dff', magenta: '#ff4dd8', cyan: '#19e6ff',

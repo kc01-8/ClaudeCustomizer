@@ -193,6 +193,8 @@ export const motesAt = (effect: Effect, ground: string, tick: number, columns: n
         y += tick * speed * (layer.motion === 'rise' ? -1 : 1)
       }
       if (effect.isLoud) share = Math.min(1, share * 1.9)
+      // Words that stand still are there to be read.
+      if (layer.at) share = 0.85
       if (share < 0.08) continue
       const [left, top] = layer.at
         ? [Math.round(layer.at[0] * (columns - wide)), layer.up === undefined ? Math.round(layer.at[1] * (rows - tall)) : rows - PROMPT - tall - layer.up]

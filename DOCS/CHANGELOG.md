@@ -13,6 +13,15 @@
 
 ---
 
+## 2026-12-27 — Campfire, working glow and fireworks
+
+- **Campfire** (`/look campfire`): a fire that grows with each day in a row you commit to the project, from cold logs to a bonfire with a tent.
+- **Working glow:** the window's edge breathes while Claude works and turns gold when Claude ends on a question. While a permission or
+  question box is open, the whole window takes a gold tint. Needs a theme on.
+- **Fireworks** at 10, 50, 100, 250, 500 and every 1000 commits, after 7, 30, 100 and 365 days in a row, and when the roadmap is finished.
+  `/look fireworks` shows them any time.
+- `/look dynamic off` stops the glow and the milestones too.
+
 ## 2026-12-27 — Usage that fits any account
 
 - **The status line shows what the account really has:** a plan's 5-hour and weekly limits, the spend limit of a company gateway, or the cost

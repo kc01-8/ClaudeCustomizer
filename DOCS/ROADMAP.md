@@ -26,7 +26,7 @@ starting, claim what you take, and don't duplicate.
 ## Mods & scripts
 | Item | Status | Owner | Notes |
 |------|--------|-------|-------|
-| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. 26 built-in colour themes in `project-look` |
+| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. 27 built-in colour themes in `project-look` |
 | Theme picker: simple `/look` list in parts, optional Customize | 🚧 built, to check | kc / main | `project-look`; installed; restart Claude Code first |
 | Graphs page: right arrow fills the window with a 3x3 grid of line, bar and pie charts in the theme's colours, as sharp pictures in terminals that show them | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | 80s Corpo theme, high-contrast RGB | 🚧 built, to check | kc / main | `project-look`; installed; `/look corpo` |
@@ -38,6 +38,9 @@ starting, claim what you take, and don't duplicate.
 | Test Weather theme: clear when tests pass, a storm when they fail | 🚧 built, to check | kc / main | `project-look` |
 | Buddy reactions to commits, pushes, tests and night | 🚧 built, to check | kc / main | In `companion` |
 | Notification settings: turn them on or off and customize them with `/notify` | 🚧 built, to check | kc / main | New mod `notify` and `scripts/notify.sh` |
+| Campfire theme: a fire that grows with each day in a row you commit | 🚧 built, to check | kc / main | `project-look` |
+| Working glow: the window's edge breathes while Claude works and lights up when it needs you | 🚧 built, to check | kc / main | `project-look`; part of `/look dynamic` |
+| Fireworks at milestones: commit counts, streaks, a finished roadmap | 🚧 built, to check | kc / main | `project-look`; part of `/look dynamic` |
 | Usage in the status line for any plan or account, and API costs | 🚧 built, to check | kc / main | `scripts/statusline.sh`; API side tested with stand-in accounts |
 | README with screenshots | 🚧 built, to check | kc / main | On GitHub |
 | Side panel: long lines wrap | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |

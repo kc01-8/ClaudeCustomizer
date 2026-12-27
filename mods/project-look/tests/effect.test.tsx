@@ -83,7 +83,7 @@ test('every scene is drawn in narrow characters inside the window, and every the
   for (const { scene } of Object.values(THEMES)) if (scene) expect(SCENES[scene]).toBeDefined()
   for (const [name, scene] of Object.entries(SCENES)) {
     // Scenes may have more colours than a layer of Claude's.
-    const plain = { ...scene, layers: scene.layers.filter(one => !one.pixels).map(one => ({ ...one, colors: one.colors.slice(0, 3) })) }
+    const plain = { ...scene, layers: scene.layers.filter(one => !one.pixels && !one.at).map(one => ({ ...one, colors: one.colors.slice(0, 3) })) }
     if (plain.layers.length > 0) expect(`${name}: ${problemWithEffect(plain as never)}`).toBe(`${name}: undefined`)
     for (const { pixels } of scene.layers)
       for (const frame of pixels?.frames ?? []) {

@@ -85,7 +85,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `type Look`, `NAMES` (six colour names), `contrast(a, b)`.
 - `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`; `PLAIN_STYLE`, `STYLES` (every choice of each style part).
 ### hooks/themes.ts
-- `THEMES: Record<key, Look>` — 26 themes. Living: sunrise, world, weather; classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
+- `THEMES: Record<key, Look>` — 27 themes. Living: sunrise, world, weather, campfire; classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
   corpo; pure: blackout, quote, abyss; wild: lsd, shroomz, nyan, vaporwave, matrix, doge, hotdog, lavalamp, disco.
 - `PARTS` — the picker's headings, by the first theme under each.
 ### hooks/nyan.py — `which` (kitty or text), `fly` (flies the cat and stars as pictures until stdin closes)
@@ -94,16 +94,19 @@ register module). `$` is Claude Code's `EngineInterface`.
 ### hooks/scenes.ts
 - `SCENES: Record<name, Effect>` — the animated backgrounds of themes.
 ### hooks/living.ts
-- `type Now {at, heat, growth, weather}`, `lookNow(look, now) -> Look`, `sceneNow(name, now) -> Effect` — a look and its scene at this moment.
+- `type Now {at, heat, growth, weather, streak}`, `lookNow(look, now) -> Look`, `sceneNow(name, now) -> Effect` — a look and its scene at this moment.
 ### hooks/sky.ts
 - `lightAt(date)`, `sceneAt(date)`, `sunOf(date) -> {rise, noon, set}`; `type Light`, and the art and helpers `weather.ts` shares.
 ### hooks/world.ts — `worldAt(growth) -> Effect`
 ### hooks/weather.ts — `type Weather`, `WEATHERS`, `weatherAfter(now, tests)`, `sceneIn(weather) -> Effect`
+### hooks/campfire.ts — `type Streak {days, isToday}`, `campfireAt(streak) -> Effect`
+### hooks/milestone.ts — `type Tally`, `milestone(before, now, isCommitted) -> string | undefined`
+### hooks/edge.tsx — client module (default export); the breathing edge, 5 fps
 ### hooks/heat.ts — `heatOf(shortstat, untracked) -> 0..1`, `heated(look, heat) -> Look`, `isCommit(before, now)`, `isPush(before, now)`
-### hooks/glow.ts — `type Glow` (`commit`, `push`), `LASTS`, `glowAt(glow, tick, columns, rows, ground, colors) -> {beams, motes}`
+### hooks/glow.ts — `type Glow` (`commit`, `push`, `fireworks`), `LASTS`, `glowAt(glow, tick, columns, rows, ground, colors) -> {beams, motes}`
 ### hooks/burst.tsx — client module (default export); plays one glow, 10 fps
 ### hooks/outcome.ts — see companion
-### hooks/pulse.py — argv `folder`; prints `{commit, push, changed, untracked, commits, done}` JSON; read only
+### hooks/pulse.py — argv `folder [key]`; prints `{commit, push, changed, untracked, done, open, key, commits, streak}` JSON, without the last two when `key` still fits; read only
 ### hooks/picker.ts
 - `type Choice {key, look}`, `choicesOf(own, saved) -> Choice[]` (themes, then `saved:<name>`, then the project's own look as `own`).
 - `stepFrom(choices, worn, 1 | -1) -> Look`, `ownLookOf(own, worn, saved)`, `isSame(a, b)`, `isTheme(look)`, `currentOf(look)` (a stored older copy of a theme, brought up to date).
