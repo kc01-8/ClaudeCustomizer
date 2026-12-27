@@ -26,10 +26,12 @@ starting, claim what you take, and don't duplicate.
 ## Mods & scripts
 | Item | Status | Owner | Notes |
 |------|--------|-------|-------|
-| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. Eleven built-in colour themes in `project-look` |
-| Theme picker: simple `/look` list, eleven themes, optional Customize | 🚧 built, to check | kc / main | `project-look`; installed; restart Claude Code first |
+| Standard themes: `/look <theme>` | 🚧 built, to check | kc / main | Installed; restart Claude Code first. 23 built-in colour themes in `project-look` |
+| Theme picker: simple `/look` list in parts, optional Customize | 🚧 built, to check | kc / main | `project-look`; installed; restart Claude Code first |
 | Graphs page: right arrow fills the window with a 3x3 grid of line, bar and pie charts in the theme's colours, as sharp pictures in terminals that show them | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | 80s Corpo theme, high-contrast RGB | 🚧 built, to check | kc / main | `project-look`; installed; `/look corpo` |
+| Wild themes, theme scenes, graph styles (clear, quote ground, flat, rainbow…); standard themes updated | 🚧 built, to check | kc / main | `project-look`, `project-panel`; installed; restart Claude Code first |
+| README with screenshots | 🚧 built, to check | kc / main | On GitHub |
 | Side panel: long lines wrap | 🚧 built, to check | kc / main | `project-panel`; installed; restart Claude Code first |
 | Remove the expired 2x promotion | 🔲 | — | Ends 2027-01-04 UTC; `scripts/usage-promos.json`. Harmless if left |
 

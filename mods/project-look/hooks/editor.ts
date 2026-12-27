@@ -1,4 +1,5 @@
-import { NAMES, problemWith } from './look'
+import type { Style } from '../types'
+import { NAMES, PLAIN_STYLE, problemWith, STYLES } from './look'
 import type { Look } from './look'
 
 // The rows of the Customize screen. Each one changes the whole look, never a single colour.
@@ -50,6 +51,19 @@ export const turned = (look: Look, how: Change): Look | undefined => {
   const isSame = (['background', 'text', ...NAMES] as const).every(key => next[key] === look[key].toLowerCase())
 
   return isSame || problemWith(next) !== undefined ? undefined : next
+}
+
+// The rows below the dials: how graphs and the side panel are drawn. Each is one button that goes to the next choice.
+export const OPTIONS: { key: keyof Style; label: string; say: (style: Style) => string }[] = [
+  { key: 'ground', label: 'Backing', say: ({ ground }) => ({ raised: 'raised', clear: 'see-through', quote: 'dark quote box' })[ground] },
+  { key: 'fill', label: 'Charts', say: ({ fill }) => fill },
+  { key: 'outlines', label: 'Outlines', say: ({ outlines }) => (outlines ? 'on' : 'off') },
+]
+export const switched = (look: Look, key: keyof Style): Look => {
+  const style = look.style ?? PLAIN_STYLE
+  const all: readonly unknown[] = STYLES[key]
+
+  return { ...look, style: { ...style, [key]: all[(all.indexOf(style[key]) + 1) % all.length] } }
 }
 
 // Customizing Ember gives "My Ember"; customizing that one again replaces it.

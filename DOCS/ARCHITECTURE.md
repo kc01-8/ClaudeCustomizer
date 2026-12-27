@@ -36,6 +36,7 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 | `docs-system/` | Bundled copy of the docs plugin (skills + templates) |
 | `CLAUDE.docs-rules.md` | Text appended to the user's global `CLAUDE.md` |
 | `install.py` | Copies, backs up, merges settings |
+| `README.md`, `screenshots/` | The GitHub page. Crop screenshots so that no paths or usage numbers show |
 | `PROMPT-FOR-FRIEND.md` | Instructions the recipient pastes into Claude Code; ships beside the zip, not in it |
 
 **Mods never import from one another.** Each must work when installed alone. The only links between parts are:
@@ -62,7 +63,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 - **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
   `upgraded()` converts effects stored in the first version's format; keep it.
 - **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`, `started`, `walking`, `hidPanel`, `lastTop`, `windowful`),
-  `project-look` (`cwd`, `effect`, `ground`, `painting`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
+  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
 
 ---
 
@@ -93,6 +94,13 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   row → `hover-help` strips colours, splits with `segmentsOf`, redraws with explanations.
 - **Look:** Claude calls `set_look` → `problemWith` (or the user types `/look <theme>` → `THEMES`) → `codesFor` → `tty.py` writes OSC codes to the terminal →
   saved in the store → `shades` published. `session.end` sends `RESET`.
+- **Styles and scenes:** a look may have `style` (`ground`, `fill`, `outlines`; absent means `PLAIN_STYLE`) and `scene`, a key of `SCENES`.
+  `shadesOf` publishes the style with the colours; `project-panel` hands it to `picture.py`, and `charts.ts` obeys ground and outlines only.
+  A worn scene wins over the folder's effect. Scenes may do what `set_effect` refuses: `isLoud`, `speed`, `trail`, over three colours.
+- **See-through graphs:** `picture.py` leaves out every pixel of just the ground's colour, so scenes show behind. Only for kitty pictures
+  and only while nothing moves; otherwise the page is solid, as text or scene cells would show through or punch holes in it.
+- **Updating a theme:** stores hold whole looks, so `currentOf` swaps a stored copy for the present theme by name and background.
+  Never change a released theme's name or background, or folders wearing it keep the old one as their own look.
 - **Theme picker:** `/look` → `picker` atom `{kept, shown, own, saved, editing}` → `ui.focus` by the person runs `tryOn` →
   colours printed and `shades` published but nothing stored. A press (Enter or click) calls `wear`; `ui.close` runs
   `leavePicker`, which puts `kept` back. Previews queue in `painting`, and one already passed over is skipped.
@@ -158,7 +166,7 @@ and can be rebuilt (§8).
 - **hover-help replaces the `StatusLine` drawing** without calling `next(e)`, hiding what mods beneath it draw.
   `claude plugin test` prints advice about this.
 - **Duplicated on purpose or by drift:** `shadesNow` (hover-help, project-panel), the "ends in a question"
-  pattern (companion, message-frames), the `#0b1220` card ground (hover-help, message-frames, project-panel).
+  pattern (companion, message-frames), the `#0b1220` card ground (hover-help, message-frames, project-panel, `QUOTE` in project-look).
   Change them together.
 
 ---
@@ -168,7 +176,7 @@ and can be rebuilt (§8).
 No build step. All commands run from the repo root.
 
 ```bash
-# Check and test every mod (42 tests on 2026-12-27)
+# Check and test every mod (44 tests on 2026-12-27)
 for m in mods/*; do claude plugin validate "$m" && claude plugin test "$m" || echo "FAILED $m"; done
 
 # Script syntax

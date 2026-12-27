@@ -1,8 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { codesFor, problemWith, RESET } from '../hooks/look'
-import { customName, DIALS, savedFrom, turned, withSaved } from '../hooks/editor'
-import { choicesOf, ownLookOf, stepFrom } from '../hooks/picker'
+import { customName, DIALS, OPTIONS, savedFrom, switched, turned, withSaved } from '../hooks/editor'
+import { choicesOf, currentOf, isSame, ownLookOf, stepFrom } from '../hooks/picker'
 import { THEMES } from '../hooks/themes'
 
 const OWN = {
@@ -40,7 +40,7 @@ const begin = async ($: any, on: any) => {
 
 test('steps go round the ends, and start at an end when nothing is worn', async () => {
   const all = choicesOf(OWN)
-  expect(all.length).toBe(12)
+  expect(all.length).toBe(24)
   expect(stepFrom(all, null, 1)).toEqual(midnight)
   expect(stepFrom(all, null, -1)).toEqual(OWN)
   expect(stepFrom(all, OWN, 1)).toEqual(midnight)
@@ -85,14 +85,14 @@ test("No theme gives the terminal's colours back and keeps the project's own loo
 test("a theme does not lose the project's own look, and /look next comes round to it", async ($, on) => {
   const { printed, look } = await begin($, on)
   await $.tool.run({ tool: 'mcp__project-look__set_look', ...OWN } as never)
-  await look('corpo')
+  await look('disco')
   await look('next')
   expect(printed.at(-1)).toBe(codesFor(OWN))
   await look('prev')
-  expect(printed.at(-1)).toBe(codesFor(THEMES.corpo!))
+  expect(printed.at(-1)).toBe(codesFor(THEMES.disco!))
   await look('reset')
   await look('prev')
-  expect(printed.at(-1)).toBe(codesFor(THEMES.corpo!))
+  expect(printed.at(-1)).toBe(codesFor(THEMES.disco!))
 })
 
 test('every dial changes every theme, and stops while it is still readable', async () => {
@@ -133,4 +133,17 @@ test('a customized theme is saved under its own name; Cancel drops the changes',
   expect(printed.at(-1)).toBe(mine)
   await look('delete my ember')
   expect(JSON.stringify(await look('themes'))).not.toContain('My Ember')
+})
+
+test('graph styles go round, count as a change, and an older copy of a theme becomes the present one', async () => {
+  for (const { key } of OPTIONS) {
+    let now = switched(ember!, key)
+    expect(isSame(now, ember)).toBe(false)
+    for (let at = 0; at < 6 && !isSame(now, ember); at += 1) now = switched(now, key)
+    expect(isSame(now, ember)).toBe(true)
+  }
+  const { style: _, scene: __, ...old } = { ...ember!, red: '#ff7359' } as any
+  expect(currentOf(old)).toEqual(ember)
+  expect(currentOf({ ...old, background: '#101010' }).red).toBe('#ff7359')
+  expect(currentOf(undefined)).toBeUndefined()
 })

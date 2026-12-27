@@ -7,6 +7,9 @@ export const PLAIN = {
   background: '#101317', text: '#e6e8ea', red: '#f0716a', green: '#6fcf7f', yellow: '#e8c15a', blue: '#6fa8f5', magenta: '#d486dc', cyan: '#5fd0d8',
 }
 export type Colours = typeof PLAIN
+// How the look that is on wants graphs drawn; see project-look's Style.
+export type Style = { ground: string; fill: string; outlines: boolean }
+export const PLAIN_STYLE: Style = { ground: 'raised', fill: 'shaded', outlines: true }
 type Hue = Exclude<keyof Colours, 'background' | 'text'>
 // Slices take these in order; red and green never touch.
 const SLICES: Hue[] = ['red', 'blue', 'green', 'magenta', 'yellow', 'cyan']
@@ -256,10 +259,10 @@ const pie = (canvas: Canvas, { x, y, width, height }: Area, inks: Inks, graph: E
   })
 }
 
-const card = (canvas: Canvas, { x, y, width, height }: Area, inks: Inks, title: string, id: GraphId, graph: Graph | undefined) => {
-  for (let column = 1; column < width - 1; column += 1) for (const row of [y, y + height - 1]) canvas.put(x + column, row, '─', inks.line)
-  for (let row = 1; row < height - 1; row += 1) for (const column of [x, x + width - 1]) canvas.put(column, y + row, '│', inks.line)
-  ;['╭', '╮', '╰', '╯'].forEach((corner, at) => canvas.put(x + (at % 2) * (width - 1), y + (at > 1 ? height - 1 : 0), corner, inks.line))
+const card = (canvas: Canvas, { x, y, width, height }: Area, inks: Inks, title: string, id: GraphId, graph: Graph | undefined, hasOutlines: boolean) => {
+  if (hasOutlines) for (let column = 1; column < width - 1; column += 1) for (const row of [y, y + height - 1]) canvas.put(x + column, row, '─', inks.line)
+  if (hasOutlines) for (let row = 1; row < height - 1; row += 1) for (const column of [x, x + width - 1]) canvas.put(column, y + row, '│', inks.line)
+  if (hasOutlines) ['╭', '╮', '╰', '╯'].forEach((corner, at) => canvas.put(x + (at % 2) * (width - 1), y + (at > 1 ? height - 1 : 0), corner, inks.line))
   canvas.write(x + 2, y, ` ${fitted(title, width - 6)} `, inks.ink)
   const inside = { x: x + 2, y: y + 1, width: width - 4, height: height - 2 }
   if (graph === undefined || graph.kind === 'none') return canvas.write(inside.x, inside.y, fitted(graph?.note ?? 'Counting…', inside.width), inks.faint)
@@ -276,14 +279,14 @@ const card = (canvas: Canvas, { x, y, width, height }: Area, inks: Inks, title: 
 export const cutsOf = (all: number) => [0, 1, 2].map(at => Math.floor((all * (at + 1)) / 3) - Math.floor((all * at) / 3))
 
 // One graph in its frame; `place` is the number that swaps it.
-export const cardOf = (place: number, id: GraphId, graph: Graph | undefined, colours: Colours, width: number, height: number) => {
+export const cardOf = (place: number, id: GraphId, graph: Graph | undefined, colours: Colours, width: number, height: number, hasOutlines = true) => {
   const [ground, ink] = [numberOf(colours.background), numberOf(colours.text)]
   const canvas = new Canvas(width, height, ink, ground)
   const inks = {
     ink, ground, faint: mix(ground, ink, 0.6), line: mix(ground, ink, 0.22),
     hue: numberOf(colours[FORMS[id].hue]), slices: SLICES.map(name => numberOf(colours[name])),
   }
-  card(canvas, { x: 0, y: 0, width, height }, inks, `${place} ${TITLES[id]}`, id, graph)
+  card(canvas, { x: 0, y: 0, width, height }, inks, `${place} ${TITLES[id]}`, id, graph, hasOutlines)
 
   return canvas
 }

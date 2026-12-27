@@ -2,8 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Graph, Item, Place } from '../types'
-import { cutsOf, LEAST, PLAIN } from './charts'
-import type { Colours } from './charts'
+import { cutsOf, LEAST, PLAIN, PLAIN_STYLE } from './charts'
+import type { Colours, Style } from './charts'
 import { changesOf, roadmapOf } from './docs'
 import { commitsFrom, DEFAULTS, DISK, diskGraphs, filesFrom, FORMS, graphsOf, picksFrom, swapped, TITLES } from './graphs'
 import type { GraphId, Walk } from './graphs'
@@ -92,7 +92,7 @@ const follow = async ($: EngineInterface) => {
 // The project-look mod's colours now, when it is there and a look is on.
 const shadesNow = async ($: EngineInterface) =>
   (await read($, { plugin: 'project-look', key: 'shades' } as never).catch(() => undefined)) as unknown as
-    | Record<string, string>
+    | (Record<string, string> & Partial<Style>)
     | null
     | undefined
 
@@ -499,6 +499,10 @@ export const register: Register = on => {
     const colours = Object.fromEntries(
       Object.entries(PLAIN).map(([name, plain]) => [name, shades?.[name] ?? (name === 'background' && shades?.panel ? shades.panel : plain)]),
     ) as Colours
+    const style: Style = { ...PLAIN_STYLE, ...(shades?.ground ? { ground: shades.ground, fill: shades.fill ?? 'shaded', outlines: shades.outlines !== false } : {}) }
+    if (style.ground === 'quote' && shades?.panel) colours.background = shades.panel
+    const isClear = style.ground === 'clear'
+    const backing = isClear ? {} : { backgroundColor: colours.background }
     const columns = e.viewport?.columns ?? 80
     const most = e.viewport?.rows ?? 24
     const { onScreen } = e.props
@@ -507,7 +511,7 @@ export const register: Register = on => {
     if (fit.window !== `${columns}x${most}`) {
       // Only its end in view tells the whole of it.
       const isAtEnd = onScreen ? onScreen.of >= most && onScreen.last === onScreen.of - 1 : false
-      if (guessed !== row && !(isAtEnd || (isMoving && onScreen))) return <Box width={columns} height={most} backgroundColor={colours.background} />
+      if (guessed !== row && !(isAtEnd || (isMoving && onScreen))) return <Box width={columns} height={most} {...backing} />
       const showing = onScreen ? onScreen.last - onScreen.first + 1 : 0
       // Half scrolled in, while Claude writes, it says little: a guess does until the page is next put at the end.
       if (guessed !== row && isAtEnd && showing >= most / 2) fit = { window: `${columns}x${most}`, rows: showing }
@@ -523,7 +527,10 @@ export const register: Register = on => {
     if (way !== 'text' && isRoomy && columns <= 255 && now.graphs !== null && (isWhole || isHeld)) {
       const cards = picks.map((id, at) => ({ place: at + 1, title: TITLES[id], ...FORMS[id], graph: now.graphs?.[id] ?? null }))
       const hint = '1-9 swap a graph      0 reset      Left or Esc: close'
-      void paint($, JSON.stringify({ columns, rows, name: `${now.name} graphs`, hint, colours, cards }))
+      // Only a kitty picture may let the text under it through, and only while that text is the empty page.
+      const isThrough = isClear && way === 'kitty' && !isMoving
+      void paint($, JSON.stringify({ columns, rows, name: `${now.name} graphs`, hint, colours, cards, style: { ...style, isThrough } }))
+      if (isClear && way === 'kitty') return <Box key="picture" width={columns} height={rows} />
 
       // Another ground than the page of characters has, so that going back to it writes every cell again.
       return <Box key="picture" width={columns} height={rows} backgroundColor={beside(colours.background)} />
@@ -531,7 +538,7 @@ export const register: Register = on => {
     if (!isMoving || way !== 'kitty') void paint($, '')
 
     return (
-          <Box key="graphs" flexDirection="column" width={columns} height={rows} backgroundColor={colours.background}>
+          <Box key="graphs" flexDirection="column" width={columns} height={rows} {...backing}>
             <Box justifyContent="space-between" paddingX={2} height={1}>
               <Text bold color={colours.text} wrap="truncate-end">
                 {isRoomy ? `${now.name} graphs` : 'Make the window larger to see the graphs.'}
@@ -551,7 +558,7 @@ export const register: Register = on => {
                       <Client
                         key={`card:${at}`}
                         module="./card.tsx"
-                        props={{ place: at + 1, id, graph: now.graphs?.[id] ?? null, colours, width, height }}
+                        props={{ place: at + 1, id, graph: now.graphs?.[id] ?? null, colours, isClear, hasOutlines: style.outlines, width, height }}
                         width={width}
                         height={height}
                       />

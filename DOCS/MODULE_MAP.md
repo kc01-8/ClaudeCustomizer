@@ -73,15 +73,20 @@ register module). `$` is Claude Code's `EngineInterface`.
 ### hooks/register.tsx — command `/look …`, tools `set_look`, `set_effect`; `ui.render` Underlay and Pane (the picker and Customize); `ui.focus`, `ui.close`; `session.end` resets
 ### hooks/look.ts
 - `type Look`, `NAMES` (six colour names), `contrast(a, b)`.
-- `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`.
+- `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`; `PLAIN_STYLE`, `STYLES` (every choice of each style part).
 ### hooks/themes.ts
-- `THEMES: Record<string, Look>` — midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin, corpo; the key is the `/look` word.
+- `THEMES: Record<key, Look>` — 23 themes. Classic: midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin,
+  corpo; pure: blackout, quote, abyss; wild: lsd, shroomz, nyan, vaporwave, matrix, doge, hotdog, lavalamp, disco.
+- `PARTS` — the picker's headings, by the first theme under each.
+### hooks/scenes.ts
+- `SCENES: Record<name, Effect>` — the animated backgrounds of themes.
 ### hooks/picker.ts
 - `type Choice {key, look}`, `choicesOf(own, saved) -> Choice[]` (themes, then `saved:<name>`, then the project's own look as `own`).
-- `stepFrom(choices, worn, 1 | -1) -> Look`, `ownLookOf(own, worn, saved)`, `isSame(a, b)`, `isTheme(look)`.
+- `stepFrom(choices, worn, 1 | -1) -> Look`, `ownLookOf(own, worn, saved)`, `isSame(a, b)`, `isTheme(look)`, `currentOf(look)` (a stored older copy of a theme, brought up to date).
 ### hooks/editor.ts
 - `DIALS`, `type Change` — the Customize rows (background, colours, tone) and their two directions.
 - `turned(look, how) -> Look | undefined` — one step on the whole look; undefined at the end of the dial.
+- `OPTIONS`, `switched(look, key) -> Look` — the rows for the graph style; each press goes to the next choice.
 - `customName(name)`, `isNamed(look, name)`, `savedFrom(stored) -> Look[]`, `withSaved(saved, look) -> Look[]`.
 ### hooks/effect.ts
 - `MOTIONS`, `AMOUNTS`, `type Layer`, `type Effect`, `type Mote`.
@@ -89,7 +94,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `motesAt(effect, ground, tick, columns, rows) -> Mote[]` — deterministic positions, at most 220 cells.
 ### hooks/motes.tsx — client module (default export); 5 fps
 ### hooks/tty.py — writes stdin to the nearest ancestor process's `/dev/pts` terminal
-### types/index.d.ts — `Shades`, `WornLook`, `Editing`, `Picker`; plugin state `project-look` (`shades`, `picker`)
+### types/index.d.ts — `Style`, `Shades`, `WornLook`, `Editing`, `Picker`; plugin state `project-look` (`shades`, `picker`)
 
 ## mods/project-panel/ — roadmap and changes side panel
 

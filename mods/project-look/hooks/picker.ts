@@ -1,4 +1,4 @@
-import { NAMES, problemWith } from './look'
+import { NAMES, PLAIN_STYLE, problemWith, STYLES } from './look'
 import type { Look } from './look'
 import { THEMES } from './themes'
 
@@ -6,7 +6,14 @@ import { THEMES } from './themes'
 export type Choice = { key: string; look: Look }
 
 export const isSame = (a: Look | null | undefined, b: Look | null | undefined) =>
-  a && b ? (['name', 'background', 'text', ...NAMES] as const).every(key => a[key] === b[key]) : !a && !b
+  a && b
+    ? (['name', 'background', 'text', 'scene', ...NAMES] as const).every(key => a[key] === b[key]) &&
+      (Object.keys(STYLES) as (keyof typeof STYLES)[]).every(key => (a.style ?? PLAIN_STYLE)[key] === (b.style ?? PLAIN_STYLE)[key])
+    : !a && !b
+
+// A standard theme remembered before an update of it, as it is now. Its ground never changes, so that it can be told.
+export const currentOf = <T extends Look | undefined>(look: T): T =>
+  (look && (Object.values(THEMES).find(theme => theme.name === look.name && theme.background === look.background) as T)) || look
 
 export const isTheme = (look: Look) => Object.values(THEMES).some(theme => isSame(theme, look))
 

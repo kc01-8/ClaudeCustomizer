@@ -1,4 +1,12 @@
-export type Shades = {
+// How graphs and the side panel are drawn. Ground: `raised`, a shade above the look's; `clear`, none, so the terminal
+// shows through; `quote`, the dark navy of message frames.
+export type Style = {
+  ground: 'raised' | 'clear' | 'quote'
+  fill: 'shaded' | 'flat' | 'fade' | 'rainbow' | 'spots' | 'swirl'
+  outlines: boolean
+}
+
+export type Shades = Style & {
   background: string
   text: string
   panel: string
@@ -10,7 +18,8 @@ export type Shades = {
   cyan: string
 }
 
-export type WornLook = Omit<Shades, 'panel'> & { name: string }
+// `scene` names one of the animated backgrounds in scenes.ts.
+export type WornLook = Omit<Shades, 'panel' | keyof Style> & { name: string; style?: Style; scene?: string }
 
 // The Customize screen: the look it started from, and whether the last step hit the end of its dial.
 export type Editing = { base: WornLook; isAtEnd: boolean }

@@ -53,7 +53,7 @@ rebuilds the zip.
 | `/roadmap` | Opens the project panel |
 | Right arrow, at the empty prompt, or `/graphs` | Fills the window with nine graphs of the project or folder. Left or Esc closes, `1` to `9` swap a graph, `0` restores the defaults, typing goes back to the prompt. Sharp pictures in Konsole, kitty, Ghostty, iTerm2, WezTerm, foot and Windows Terminal 1.22+, characters elsewhere; set `CLAUDE_GRAPHS` to `kitty`, `iterm`, `sixel` or `text` to choose |
 | `/companion on`, `off`, `claude` | Shows or hides the character; `claude` brings back the usual one |
-| `/look` | Opens the list of themes. Arrow keys preview, Enter or a click chooses for this folder, Esc closes. `c` customizes the highlighted theme |
+| `/look` | Opens the list of themes. Arrow keys preview, Enter or a click chooses for this folder, Esc closes. `c` customizes the highlighted theme: its colours, what graphs and side panel sit on, how charts are filled, outlines |
 | `/look delete <your theme>` | Deletes a theme you customized |
 | `/look next`, `/look prev` | Steps to the next or previous look and remembers it for this folder |
 | `/look <theme>`, such as `/look nord` | Puts on a standard theme and remembers it for this folder; turns looks back on if they were off |

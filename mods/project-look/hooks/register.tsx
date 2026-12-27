@@ -1,14 +1,16 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { customName, DIALS, isNamed, savedFrom, turned, withSaved } from './editor'
+import type { Style } from '../types'
+import { customName, DIALS, isNamed, OPTIONS, savedFrom, switched, turned, withSaved } from './editor'
 import type { Change } from './editor'
 import { AMOUNTS, MOTIONS, problemWithEffect, upgraded } from './effect'
 import type { Effect } from './effect'
-import { codesFor, NAMES, problemWith, RESET, shadesOf } from './look'
+import { codesFor, NAMES, PLAIN_STYLE, problemWith, RESET, shadesOf } from './look'
 import type { Look } from './look'
-import { choicesOf, isSame, ownLookOf, stepFrom } from './picker'
-import { THEMES } from './themes'
+import { choicesOf, currentOf, isSame, ownLookOf, stepFrom } from './picker'
+import { SCENES } from './scenes'
+import { PARTS, THEMES } from './themes'
 
 const PANE = 'project-look'
 const PLAIN_GROUND = '#232627'
@@ -34,19 +36,25 @@ const keptEffect = async ($: EngineInterface, folder: string) => {
 let cwd = ''
 let effect: Effect | undefined
 let ground = PLAIN_GROUND
+// The scene of the theme that is on, drawn in place of the folder's own effect.
+let scene: Effect | undefined
+let isStill = false
+
+const wornIn = async ($: EngineInterface) => currentOf((await $.store.get(`look:${cwd}`)) as Look | undefined)
 
 // Colours the tab without remembering it; no look gives the person's own colours back.
 const show = async ($: EngineInterface, look: Look | null) => {
   await print($, look ? codesFor(look) : RESET)
   await publish($, look ?? undefined)
   ground = look?.background ?? PLAIN_GROUND
+  scene = SCENES[look?.scene ?? '']
   $.ui.invalidate('ui.render')
 }
 
 const savedThemes = async ($: EngineInterface) => savedFrom(await $.store.get('saved'))
 
 const ownLook = async ($: EngineInterface) =>
-  ownLookOf(await $.store.get(`own:${cwd}`), await $.store.get(`look:${cwd}`), await savedThemes($))
+  ownLookOf(await $.store.get(`own:${cwd}`), await wornIn($), await savedThemes($))
 
 // Colours the tab and remembers the look for the folder. Turns looks back on, and with them the folder's effect.
 const wear = async ($: EngineInterface, look: Look) => {
@@ -90,7 +98,7 @@ const leavePicker = async ($: EngineInterface) => {
 
 const openPicker = async ($: EngineInterface) => {
   if ((await read($, picker)) === null) {
-    const last = (await $.store.get(`look:${cwd}`)) as Look | undefined
+    const last = await wornIn($)
     const isOn = (await $.store.get('off')) !== true && last !== undefined && problemWith(last) === undefined
     const worn = isOn ? last : null
     const own = (await ownLook($)) ?? null
@@ -121,6 +129,11 @@ const turn = async ($: EngineInterface, how: Change) => {
   const next = turned(now.shown, how)
   await update($, picker, was => was?.editing ? { ...was, editing: { ...was.editing, isAtEnd: next === undefined } } : was)
   if (next) await tryOn($, next)
+}
+
+const switchOption = async ($: EngineInterface, key: keyof Style) => {
+  const now = await read($, picker)
+  if (now?.editing && now.shown) await tryOn($, switched(now.shown, key))
 }
 
 const cancelEditing = async ($: EngineInterface) => {
@@ -238,15 +251,16 @@ export const register: Register = on => {
           additionalProperties: false,
         },
       })
-      const saved = (await $.store.get(`look:${cwd}`)) as Look | undefined
+      const saved = await wornIn($)
       const isOff = (await $.store.get('off')) === true
       await publish($, !isOff && saved && problemWith(saved) === undefined ? saved : undefined)
       if (!isOff && saved && problemWith(saved) === undefined)
         await print($, codesFor(saved)).catch(error => $.ui.log(String(error), { to: 'debug' }))
       if (saved) ground = saved.background
+      scene = isOff ? undefined : SCENES[saved?.scene ?? '']
       const kept = await keptEffect($, cwd)
-      const isStill = isOff || (await $.store.get('still')) === true
-      effect = isStill ? undefined : kept
+      isStill = (await $.store.get('still')) === true
+      effect = isOff || isStill ? undefined : kept
       $.ui.invalidate('ui.render')
     }
 
@@ -289,18 +303,23 @@ export const register: Register = on => {
     await $.store.set(`effect:${cwd}`, effect)
     $.ui.invalidate('ui.render')
 
-    return { result: `The effect "${name}" is on. It shows in fullscreen mode only.` }
+    return {
+      result: scene
+        ? `The effect "${name}" is kept, but the theme the person chose shows its own scene.`
+        : `The effect "${name}" is on. It shows in fullscreen mode only.`,
+    }
   })
 
   on('ui.render', { component: 'Underlay' }, ($, e, next) => {
-    if (effect === undefined || e.surface !== 'terminal') return next(e)
+    const shown = isStill ? undefined : (scene ?? effect)
+    if (shown === undefined || e.surface !== 'terminal') return next(e)
     const { Client } = $.ui.resolve(e)
 
     return (
       <Client
         key="motes"
         module="./motes.tsx"
-        props={{ effect, ground }}
+        props={{ effect: shown, ground }}
         width={e.props.columns}
         height={e.props.rows}
       />
@@ -315,7 +334,7 @@ export const register: Register = on => {
       return { text: 'Theme picker opened.' }
     }
     if (asked === 'next' || asked === 'prev') {
-      const worn = (await $.store.get(`look:${cwd}`)) as Look | undefined
+      const worn = await wornIn($)
       const look = stepFrom(choicesOf(await ownLook($), await savedThemes($)), worn, asked === 'next' ? 1 : -1)
       if (look === undefined) return { text: 'There are no themes.' }
       await wear($, look)
@@ -324,6 +343,7 @@ export const register: Register = on => {
     }
     if (asked === 'effects off' || asked === 'effects on') {
       const isOn = asked === 'effects on'
+      isStill = !isOn
       if (isOn) await $.store.delete('still')
       else await $.store.set('still', true)
       const isAllOff = (await $.store.get('off')) === true
@@ -338,7 +358,7 @@ export const register: Register = on => {
         effect = await keptEffect($, cwd)
         $.ui.invalidate('ui.render')
       }
-      const saved = (await $.store.get(`look:${cwd}`)) as Look | undefined
+      const saved = await wornIn($)
       if (saved) await show($, saved)
       await update($, picker, now => now && { ...now, kept: saved ?? null, shown: saved ?? null, editing: null })
 
@@ -394,9 +414,12 @@ export const register: Register = on => {
     const now = await read($, picker)
     if (now === null) return <Text dimColor>Type /look to choose a theme.</Text>
     const { kept, shown, own, saved, editing } = now
+    const backing = shown
+      ? { backgroundColor: shadesOf(shown).panel, minHeight: e.props.scroll.bodyRows, width: '100%' as const }
+      : {}
     if (editing && shown)
       return (
-        <Box flexDirection="column">
+        <Box flexDirection="column" {...backing}>
           <Text bold>Customize {editing.base.name}</Text>
           {DIALS.map(({ label, less, more }) => (
             <Box key={label} marginTop={1} gap={1}>
@@ -405,6 +428,15 @@ export const register: Register = on => {
               <Button key={more} onPress={() => turn($, more)}>{more}</Button>
             </Box>
           ))}
+          <Box marginTop={1} flexDirection="column">
+            <Text dimColor>Graphs and side panel</Text>
+            {OPTIONS.map(({ key, label, say }) => (
+              <Box key={label} gap={1}>
+                <Text>{label.padEnd(10)}</Text>
+                <Button key={key} onPress={() => switchOption($, key)}>{say(shown.style ?? PLAIN_STYLE)}</Button>
+              </Box>
+            ))}
+          </Box>
           <Box marginTop={1}>
             <Text>{NAMES.map(name => <Text color={shown[name]}>████</Text>)}</Text>
           </Box>
@@ -419,7 +451,7 @@ export const register: Register = on => {
       )
 
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" {...backing}>
         <Text dimColor wrap="wrap">↑↓ preview   Enter choose   Esc close</Text>
         <Box marginTop={1} flexDirection="column">
           <Button
@@ -433,7 +465,10 @@ export const register: Register = on => {
               <Text wrap="truncate-end">{kept === null ? '✓ ' : '  '}No theme</Text>
             </Box>
           </Button>
-          {choicesOf(own, saved).map(({ key, look }) => (
+          {choicesOf(own, saved).flatMap(({ key, look }, at, all) => [
+            ...(PARTS[key] || (at >= Object.keys(THEMES).length && all[at - 1]?.key === Object.keys(THEMES).at(-1))
+              ? [<Text dimColor>{PARTS[key] ?? 'Yours'}</Text>]
+              : []),
             <Button
               key={`try:${key}`}
               plain
@@ -450,8 +485,8 @@ export const register: Register = on => {
                   ))}
                 </Text>
               </Box>
-            </Button>
-          ))}
+            </Button>,
+          ])}
         </Box>
         {shown && (
           <Box marginTop={1}>

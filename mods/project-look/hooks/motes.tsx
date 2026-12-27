@@ -18,7 +18,7 @@ const Motes: ClientModule<{ effect: Effect; ground: string }, number> = ({ effec
     <Box width={surface.columns} height={surface.rows}>
       {motesAt(effect, ground, surface.state ?? 0, surface.columns, surface.rows).map(mote => (
         <Box position="absolute" left={mote.x} top={mote.y}>
-          <Text color={mote.color}>{mote.text}</Text>
+          <Text color={mote.color} {...(mote.ground ? { backgroundColor: mote.ground } : {})}>{mote.text}</Text>
         </Box>
       ))}
     </Box>

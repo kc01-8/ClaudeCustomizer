@@ -1,6 +1,8 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { MOTIONS, motesAt, problemWithEffect, upgraded } from '../hooks/effect'
+import { SCENES } from '../hooks/scenes'
+import { THEMES } from '../hooks/themes'
 
 const layer = (extra: object = {}) => ({ motion: 'rise', sprites: [['·'], ['✦', '✧']], colors: ['#e6b450'], amount: 'few', ...extra }) as const
 const EFFECT = { name: 'Motes', layers: [layer()] }
@@ -74,4 +76,23 @@ test('the tool starts an effect that animates, rests unfocused, and can be stopp
 
   const refused = await $.tool.run({ tool: 'mcp__project-look__set_effect', name: 'x', layers: [layer({ sprites: [['✨']] })] } as never)
   expect(JSON.stringify(refused)).toContain('narrow')
+})
+
+test('every scene is drawn in narrow characters inside the window, and every theme has the scene it names', async () => {
+  for (const { scene } of Object.values(THEMES)) if (scene) expect(SCENES[scene]).toBeDefined()
+  for (const [name, scene] of Object.entries(SCENES)) {
+    // Scenes may have more colours than a layer of Claude's.
+    const plain = { ...scene, layers: scene.layers.map(one => ({ ...one, colors: one.colors.slice(0, 3) })) }
+    expect(`${name}: ${problemWithEffect(plain as never)}`).toBe(`${name}: undefined`)
+    for (const { sprites } of scene.layers)
+      for (const frames of sprites) {
+        const sizes = frames.map(frame => frame.split('\n').map(row => row.length).join())
+        if ((frames[0] ?? '').includes('\n')) expect(new Set(sizes).size).toBe(1)
+      }
+    for (let tick = 0; tick < 3000; tick += 50)
+      for (const mote of motesAt(scene, '#000000', tick, 100, 30)) {
+        expect(mote.x >= 0 && mote.y >= 0 && mote.y < 30 && mote.x + mote.text.length <= 100).toBe(true)
+        expect(/^#[0-9a-f]{6}$/.test(mote.color)).toBe(true)
+      }
+  }
 })

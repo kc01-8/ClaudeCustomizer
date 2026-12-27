@@ -13,6 +13,17 @@
 
 ---
 
+## 2026-12-27 — Wild themes, graph styles and a README
+
+- **Twelve new themes:** LSD, Shroomz, Nyan Cat, Vaporwave, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco, Blackout, Quote Box, Abyss.
+- **Themes bring a scene:** an animated background, shown in place of the folder's own effect while the theme is on.
+- **Themes style the graphs and side panel:** raised, see-through or dark-quote-box ground; shaded, flat, fade, rainbow, spots or swirl
+  charts; outlines on or off. All three can be changed for any theme in Customize.
+- **The standard themes are updated** with styles and scenes, and five of them with stronger colours. A folder that wears one gets the
+  new version by itself.
+- `README.md` with screenshots. New `project-look/hooks/scenes.ts`; looks may have `style` and `scene`; `Shades` gains `ground`, `fill`,
+  `outlines`.
+
 ## 2026-12-27 — Published on GitHub
 
 - The repo is at https://github.com/kc01-8/ClaudeCustomizer.

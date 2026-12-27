@@ -1,7 +1,7 @@
 """Draws the graphs page as a picture over the terminal Claude Code runs in, for terminals that show pictures.
 
 picture.py which: prints how this terminal takes a picture: kitty, iterm, sixel or text (not at all).
-picture.py draw <file.png> <way>: stdin is JSON {columns, rows, name, hint, colours, cards}. Covers the window's first rows.
+picture.py draw <file.png> <way>: stdin is JSON {columns, rows, name, hint, colours, style, cards}. Covers the window's first rows.
 picture.py clear: takes a kitty picture away; the others go as their cells are written over."""
 import base64
 import glob
@@ -101,14 +101,17 @@ def palette_of(colours):
     return steps
 
 
-def sixel(image, colours):
+def sixel(image, colours, fill="shaded"):
     """Six rows at a time, one pass per colour; a colour's rows are joined as whole numbers, which is quick."""
     from PIL import Image
     steps = palette_of(colours)
     palette = [part for step in steps + [steps[0]] * (256 - len(steps)) for part in step]
     chart = Image.new("P", (1, 1))
     chart.putpalette(palette)
-    small = image.quantize(palette=chart, dither=0)
+    # Colours that run into one another are not among the steps.
+    is_mixed = fill in ("fade", "swirl")
+    small = image.quantize(256) if is_mixed else image.quantize(palette=chart, dither=0)
+    palette = (small.getpalette() + [0] * 768)[:768]
     width, height = small.size
     pixels = small.tobytes()
     out = [f'\x1bP0;1;0q"1;1;{width};{height}'.encode()]
@@ -170,15 +173,20 @@ def folded(items, most, is_ranking=False):
 
 
 def draw(page, cell):
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageChops, ImageDraw, ImageFont
 
     wide, high = cell
     width, height = page["columns"] * wide, page["rows"] * high
     colours = {name: rgb(value) for name, value in page["colours"].items()}
     ground, ink = colours["background"], colours["text"]
-    panel, edge = mix(ground, ink, 0.045), mix(ground, ink, 0.15)
+    style = {"ground": "raised", "fill": "shaded", "outlines": True, "isThrough": False, **page.get("style", {})}
+    fill, outlines = style["fill"], style["outlines"]
+    panel, edge = mix(ground, ink, 0.045) if style["ground"] == "raised" else ground, mix(ground, ink, 0.15)
     faint, grid = mix(ground, ink, 0.62), mix(ground, ink, 0.13)
     slices = [colours[name] for name in ("red", "blue", "green", "magenta", "yellow", "cyan")]
+    rainbow = [colours[name] for name in ("red", "yellow", "green", "cyan", "blue", "magenta")]
+    partner = {colours[one]: colours[other] for one, other in (
+        ("green", "cyan"), ("blue", "magenta"), ("cyan", "blue"), ("magenta", "cyan"), ("yellow", "red"), ("red", "yellow"))}
 
     def face(style, size):
         try:
@@ -222,6 +230,52 @@ def draw(page, cell):
         strip.putdata([mix(top, foot, at / 255) for at in range(256)])
         return strip.resize(size, Image.Resampling.BILINEAR)
 
+    waves = None
+
+    def swirl(box, size):
+        """A piece of one pattern of flowing colours that covers the whole page."""
+        nonlocal waves
+        if waves is None:
+            wide_by, high_by = width // 7 + 1, height // 7 + 1
+            points = []
+            for y in range(high_by):
+                for x in range(wide_by):
+                    bend = math.sin(x / 9 + 2 * math.sin(y / 11)) + math.sin(y / 7 + 2 * math.sin(x / 13)) + math.sin(math.hypot(x - wide_by / 2, y - high_by / 2) / 6)
+                    at = (bend + 3) * 2.2
+                    points.append(mix(rainbow[int(at) % 6], rainbow[(int(at) + 1) % 6], at % 1))
+            waves = Image.new("RGB", (wide_by, high_by))
+            waves.putdata(points)
+        x0, y0, x1, y1 = (value / 7 for value in box)
+        return waves.resize(size, Image.Resampling.BICUBIC, (x0, y0, min(waves.width, x1), min(waves.height, y1)))
+
+    def dots(layer, spacing):
+        """The white spots of a toadstool, in rows that alternate."""
+        brush, step = ImageDraw.Draw(layer), spacing * FINE
+        for row in range(layer.height // step + 2):
+            for column in range(layer.width // step + 2):
+                x, y = (column + row % 2 / 2) * step, (row + 0.5) * step
+                reach = step * (0.26 if (row + column) % 3 else 0.17)
+                brush.ellipse([x - reach, y - reach, x + reach, y + reach], fill=mix(ink, (255, 255, 255), 0.6))
+
+    def coat(box, size, hue, across):
+        """What a bar is filled with, in the way of the look."""
+        if fill == "swirl":
+            return swirl(box, size)
+        if fill == "fade":
+            return shaded(size, partner.get(hue, hue) if across else hue, hue if across else partner.get(hue, hue), across)
+        if fill == "shaded":
+            deep = mix(hue, ground, 0.38)
+            return shaded(size, deep if across else hue, hue if across else deep, across)
+        layer = Image.new("RGB", size, hue)
+        if fill == "rainbow":
+            brush, long = ImageDraw.Draw(layer), size[1] if across else size[0]
+            for at, colour in enumerate(rainbow):
+                low, high = at * long // 6, (at + 1) * long // 6
+                brush.rectangle([0, low, size[0], high] if across else [low, 0, high, size[1]], fill=colour)
+        if fill == "spots":
+            dots(layer, 13)
+        return layer
+
     def bar(box, hue, across=False):
         x0, y0, x1, y1 = box
         if x1 - x0 < 1 or y1 - y0 < 1:
@@ -232,8 +286,7 @@ def draw(page, cell):
             round_by = min(5 * FINE, layer.width // 2, layer.height // 2)
             corners = (False, True, True, False) if across else (True, True, False, False)
             ImageDraw.Draw(mask).rounded_rectangle([0, 0, layer.width - 1, layer.height - 1], round_by, fill=255, corners=corners)
-            deep = mix(hue, ground, 0.38)
-            layer.paste(shaded(layer.size, deep if across else hue, hue if across else deep, across), (0, 0), mask)
+            layer.paste(coat(box, layer.size, hue, across), (0, 0), mask)
 
         shape(box, paint)
 
@@ -269,13 +322,26 @@ def draw(page, cell):
 
         def paint(layer, brush, to):
             spots = [to(x, y) for x, y in points]
+            if fill == "rainbow":
+                # Six bands fly under the line, as behind the cat.
+                band = max(3 * FINE, layer.height / 22)
+                for at, colour in enumerate(rainbow):
+                    upper = [(x, min(layer.height, y + band * at)) for x, y in spots]
+                    lower = [(x, min(layer.height, y + band * (at + 1))) for x, y in reversed(spots)]
+                    brush.polygon([*upper, *lower], fill=colour)
+                return
             mask = Image.new("L", layer.size, 0)
             ImageDraw.Draw(mask).polygon([(spots[0][0], layer.height), *spots, (spots[-1][0], layer.height)], fill=255)
             fade = Image.new("L", (1, 256))
             fade.putdata([round(130 * (1 - at / 255) ** 1.2 + 14) for at in range(256)])
             fade = fade.resize(layer.size, Image.Resampling.BILINEAR)
-            from PIL import ImageChops
-            layer.paste(hue, (0, 0, *layer.size), ImageChops.multiply(mask, fade))
+            if fill in ("flat", "spots", "swirl", "fade"):
+                box = (left + 1, top - 8, area[2] + 4, foot)
+                layer.paste(coat(box, layer.size, hue, False), (0, 0), mask)
+                if fill != "fade":
+                    return
+            else:
+                layer.paste(hue, (0, 0, *layer.size), ImageChops.multiply(mask, fade))
             brush.line(spots, fill=hue, width=round(2.4 * FINE), joint="curve")
             for reach, colour in ((6, panel), (4, hue)):
                 x, y = spots[-1]
@@ -338,7 +404,7 @@ def draw(page, cell):
         across = min(y1 - y0 - 4, (x1 - x0) * 0.46)
         x, y = x0 + across / 2 + 2, (y0 + y1) / 2
 
-        def paint(_, brush, to):
+        def paint(layer, brush, to):
             (left, top), (right, foot) = to(x - across / 2, y - across / 2), to(x + across / 2, y + across / 2)
             centre, start, ends = to(x, y), -90.0, []
             for item, colour in zip(items, inks):
@@ -346,7 +412,21 @@ def draw(page, cell):
                 brush.pieslice([left, top, right, foot], start, end, fill=colour)
                 ends.append(start)
                 start = end
-            for turn in ends if len(items) > 1 else []:
+            if fill in ("spots", "swirl"):
+                disc = Image.new("L", layer.size, 0)
+                ImageDraw.Draw(disc).ellipse([left, top, right, foot], fill=255)
+                if fill == "spots":
+                    spotted = layer.copy()
+                    dots(spotted, max(14, round(across / 9)))
+                    layer.paste(spotted, (0, 0), disc)
+                else:
+                    # A spiral of lighter bands over the slices, which keep their own colours.
+                    small = Image.new("L", (across_by := 150, across_by))
+                    small.putdata([
+                        95 if math.sin(math.atan2(row - 75, column - 75) * 3 + math.hypot(row - 75, column - 75) / 5) > 0 else 0
+                        for row in range(across_by) for column in range(across_by)])
+                    layer.paste((255, 255, 255), (0, 0, *layer.size), ImageChops.multiply(disc, small.resize(layer.size, Image.Resampling.BICUBIC)))
+            for turn in ends if len(items) > 1 and outlines else []:
                 reach = across / 2 * FINE + FINE
                 tip = (centre[0] + reach * math.cos(math.radians(turn)), centre[1] + reach * math.sin(math.radians(turn)))
                 brush.line([centre, tip], fill=panel, width=2 * FINE)
@@ -374,7 +454,7 @@ def draw(page, cell):
         y = top + at // 3 * (card_height + gap)
         box = [x, y, x + card_width, y + card_height]
         shape(box, lambda _, brush, to: brush.rounded_rectangle(
-            [*to(box[0], box[1]), (box[2] - box[0]) * FINE - FINE, (box[3] - box[1]) * FINE - FINE], 8 * FINE, fill=panel, outline=edge, width=FINE))
+            [*to(box[0], box[1]), (box[2] - box[0]) * FINE - FINE, (box[3] - box[1]) * FINE - FINE], 8 * FINE, fill=panel, outline=edge if outlines else panel, width=FINE))
         graph, hue = card["graph"], colours[card["hue"]]
         pad, head = size * 0.9, y + size * 1.15
         number = str(card["place"])
@@ -401,6 +481,10 @@ def draw(page, cell):
             upright(area, hue, [item["value"] for item in items], [item["label"] for item in items], [], graph["unit"])
         else:
             lying(area, hue, graph)
+    if style["isThrough"]:
+        # Whatever has just the ground's colour is left out, so that the terminal shows through.
+        away = ImageChops.difference(image, Image.new("RGB", image.size, ground)).split()
+        image.putalpha(ImageChops.lighter(ImageChops.lighter(away[0], away[1]), away[2]).point(lambda value: 255 if value else 0))
     return image
 
 
@@ -418,7 +502,7 @@ def main():
     path, how = sys.argv[2:4]
     image = draw(page, cell_of(tty))
     if how == "sixel":
-        data = sixel(image, page["colours"])
+        data = sixel(image.convert("RGB"), page["colours"], page.get("style", {}).get("fill"))
     else:
         os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
         image.save(path, compress_level=6)
