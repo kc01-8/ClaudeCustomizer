@@ -51,8 +51,7 @@ rebuilds the zip.
 | Command | Does |
 |---|---|
 | `/roadmap` | Opens the project panel |
-| Right arrow, at the empty prompt | Opens the whole changelog; right again shows nine graphs. Left goes back, up and down scroll, Enter fills the window, Esc closes. `1` to `9` swap a graph, `0` restores the defaults. Without a `DOCS/` folder it opens the graphs |
-| `/graphs` | Opens the graphs over the whole window |
+| Right arrow, at the empty prompt, or `/graphs` | Fills the window with nine graphs of the project or folder. Left or Esc closes, `1` to `9` swap a graph, `0` restores the defaults, typing goes back to the prompt. Sharp pictures in Konsole, kitty, Ghostty, iTerm2, WezTerm, foot and Windows Terminal 1.22+, characters elsewhere; set `CLAUDE_GRAPHS` to `kitty`, `iterm`, `sixel` or `text` to choose |
 | `/companion on`, `off`, `claude` | Shows or hides the character; `claude` brings back the usual one |
 | `/look` | Opens the list of themes. Arrow keys preview, Enter or a click chooses for this folder, Esc closes. `c` customizes the highlighted theme |
 | `/look delete <your theme>` | Deletes a theme you customized |

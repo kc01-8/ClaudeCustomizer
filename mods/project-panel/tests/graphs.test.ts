@@ -1,7 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 
+import { Canvas, cardOf, cutsOf, PLAIN, scaleOf } from '../hooks/charts'
 import {
-  barOf, columnsOf, commitsFrom, DEFAULTS, diskGraphs, filesFrom, GRAPHS, graphsOf, named, picksFrom, sizeText, swapped,
+  commitsFrom, DEFAULTS, diskGraphs, filesFrom, GRAPHS, graphsOf, named, picksFrom, sizeText, swapped,
 } from '../hooks/graphs'
 
 const DAY = 86400000
@@ -19,12 +20,12 @@ const facts = {
 
 test('git output becomes sizes, shares, modules and a history that ends at the size now', async () => {
   const graphs = graphsOf(facts) as Record<string, any>
-  expect(graphs.languages.items.map((one: any) => [one.label, one.text])).toEqual([['TypeScript', '60%'], ['Python', '30%'], ['Markdown', '10%']])
+  expect(graphs.languages.items.map((one: any) => [one.label, one.value])).toEqual([['TypeScript', 60], ['Python', 30], ['Markdown', 10]])
   expect(graphs.modules.items.map((one: any) => [one.label, one.value])).toEqual([['src', 90], ['Root', 10]])
   expect(graphs.size.values[0]).toBe(20)
   expect(graphs.size.values.at(-1)).toBe(100)
   expect(graphs.commits.values.reduce((a: number, b: number) => a + b, 0)).toBe(2)
-  expect(graphs.roadmap.items.at(-1)).toEqual({ label: 'Done', value: 3, text: '3' })
+  expect(graphs.roadmap.items.at(-1)).toEqual({ label: 'Done', value: 3 })
   const cut = graphsOf({ ...facts, isWhole: false }) as Record<string, any>
   expect(cut.size.values[0]).toBe(60)
 })
@@ -52,12 +53,39 @@ test('files that share a name are told apart', async () => {
   expect(labels.map(one => one.label)).toEqual(['a/…/register.ts', 'b/…/register.ts', 'install.py'])
 })
 
-test('bars and columns keep their size, and a small value still shows', async () => {
-  expect(barOf(10, 10, 8)).toBe('████████')
-  expect(barOf(1, 100000, 8)).toBe('▏')
-  expect(barOf(0, 10, 8)).toBe('')
-  expect(columnsOf([0, 8, 16], 3, 2)).toEqual(['  █', ' ██'])
-  for (const width of [5, 28, 61]) for (const row of columnsOf([1, 2, 3, 4, 5, 6, 7], width, 6)) expect([...row].length).toBe(width)
+test('an axis ends on a round number at or above the largest value', async () => {
+  expect(scaleOf(37, 2)).toEqual([0, 20, 40])
+  expect(scaleOf(1, 2)).toEqual([0, 1, 2])
+  expect(scaleOf(0, 2)).toEqual([0, 1, 2])
+  expect(scaleOf(5180, 4)).toEqual([0, 2000, 4000, 6000, 8000])
+  expect(scaleOf(3 * 1024 ** 3, 2, 'bytes').map(sizeText)).toEqual(['0B', '2.0G', '4.0G'])
+  for (const most of [3, 99, 1234, 987654]) for (const parts of [1, 2, 4]) expect(scaleOf(most, parts).at(-1)!).toBeGreaterThanOrEqual(most)
+})
+
+test('every graph keeps to its card at any size, with axes, traced lines and slices', async () => {
+  const graphs = graphsOf(facts) as Record<string, any>
+  expect(cutsOf(100)).toEqual([33, 33, 34])
+  for (const [width, height] of [[28, 7], [40, 10], [79, 23]] as const) {
+    const drawn = Object.fromEntries(GRAPHS.map((id, at) => [id, cardOf(at + 1, id, graphs[id], PLAIN, width, height)]))
+    for (const canvas of Object.values(drawn)) {
+      expect(canvas.text().length).toBe(height)
+      for (const row of canvas.runs(0)) expect(row.map(run => run.text).join('').length).toBe(width)
+    }
+    const size = drawn.size!.text().join('\n')
+    expect(size).toMatch(/[\u2801-\u28ff]/)
+    expect(size).toContain('▔')
+    expect(size).toContain('now')
+    expect(drawn.modules!.text().join('\n')).toContain('90')
+    expect(drawn.languages!.text().join('\n')).toContain('60%')
+    expect(drawn.disks!.text().join('\n')).toContain('Counting')
+  }
+})
+
+test('letters that are not one cell wide are left out of the page', async () => {
+  const canvas = new Canvas(6, 1, 1, 0)
+  canvas.write(0, 0, 'aé漢😀b', 1)
+  expect(canvas.text()[0]).toBe('aé··b ')
+  expect(canvas.runs(0)).toEqual([[{ text: 'aé··b ', color: '#000001' }]])
 })
 
 test('disk sizes are readable, an unfinished count says so, and the rest is Other', async () => {

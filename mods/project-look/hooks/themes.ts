@@ -42,4 +42,8 @@ export const THEMES: Record<string, Look> = {
     name: 'Catppuccin', background: '#1e1e2e', text: '#cdd6f4', red: '#f38ba8', green: '#a6e3a1',
     yellow: '#f9e2af', blue: '#89b4fa', magenta: '#cba6f7', cyan: '#94e2d5',
   },
+  corpo: {
+    name: '80s Corpo', background: '#04040c', text: '#ffffff', red: '#ff3b3b', green: '#00ff5f',
+    yellow: '#ffe600', blue: '#4d7dff', magenta: '#ff3dff', cyan: '#00f0ff',
+  },
 }

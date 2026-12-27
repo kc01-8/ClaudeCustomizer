@@ -13,17 +13,24 @@
 
 ---
 
-## 2026-12-27 — Changelog and graphs on the right arrow
+## 2026-12-27 — Published on GitHub
 
-- **Right arrow at the empty prompt opens the whole changelog** in place of the side panel; right again shows **nine graphs**.
-  Left goes back, up and down scroll, Enter fills the window, Esc closes and brings the side panel back.
-- **Graphs can be swapped:** 1 to 9 puts another of the 24 in that place, 0 restores the defaults; remembered per folder.
-- **Defaults follow the folder:** a project with `DOCS/` (size, modules, languages, commits, lines changed, roadmap, changelog,
-  biggest and most changed files), a git project without, or any other folder (disk space, biggest folders, file types, ages).
-- **`/graphs`** opens them over the whole window directly. The mod now also works in folders without docs.
+- The repo is at https://github.com/kc01-8/ClaudeCustomizer.
+
+## 2026-12-27 — Graphs page, and the 80s Corpo theme
+
+- **Right arrow at the empty prompt fills the window with nine graphs, three by three**, as left arrow opens the agents.
+  Left or Esc closes, 1 to 9 swap a graph (24 to choose from), 0 restores the defaults. `/graphs` opens it too.
+- **Real charts:** traced lines and bars with X and Y axes, pies with legends, in the colours of the look that is on.
+- **Drawn as a sharp picture** where the terminal shows pictures: Konsole, kitty, Ghostty, iTerm2, WezTerm, foot, mlterm, Contour and
+  Windows Terminal 1.22+. Others, tmux and a Python without Pillow get the same graphs in characters. `CLAUDE_GRAPHS=kitty`,
+  `iterm`, `sixel` or `text` in the environment overrides the choice.
+- **Typing, or a question from Claude, closes the page**, so that nothing is hidden behind it.
+- **Defaults follow the folder:** a project with `DOCS/`, a git project without, or any other folder (disk use, ages, types).
+- **New theme `/look corpo` (80s Corpo):** white, red, green and blue on near black.
 - The home folder no longer shows the project of a subfolder that has `DOCS/`.
-- New in `project-panel/hooks/`: `graphs.ts`, `keys.tsx`, `walk.py`; `docs.ts` gains `logOf`, `linesOf`; plugin state `full`;
-  board shape `board-4`; store key `graphs:<folder>`.
+- New in `project-panel/hooks/`: `graphs.ts` (numbers), `charts.ts` (drawing), `card.tsx`, `picture.py`, `walk.py`; plugin state `full`; store key
+  `graphs:<folder>`. The full-size changelog of earlier today is gone. `Shades` gains `background`.
 
 ## 2026-12-26 — Theme picker
 

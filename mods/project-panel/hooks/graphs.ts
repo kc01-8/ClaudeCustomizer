@@ -1,4 +1,4 @@
-import type { Board, Graph, Place } from '../types'
+import type { Board, Graph, Place, Unit } from '../types'
 
 export type Commit = { time: number; author: string; changes: { path: string; added: number; removed: number }[] }
 export type Facts = {
@@ -45,6 +45,35 @@ export const GRAPHS = Object.keys(TITLES) as GraphId[]
 export const SHOWN = 9
 export const ROWS = 7
 export const BUCKETS = 28
+
+type Hue = 'red' | 'green' | 'yellow' | 'blue' | 'magenta' | 'cyan'
+// How each graph is drawn: over time as a line or upright bars, parts of a whole as a pie, a ranking as bars that lie down.
+export const FORMS: Record<GraphId, { form: 'line' | 'upright' | 'bars' | 'pie'; hue: Hue }> = {
+  size: { form: 'line', hue: 'cyan' },
+  modules: { form: 'bars', hue: 'blue' },
+  languages: { form: 'pie', hue: 'blue' },
+  commits: { form: 'upright', hue: 'green' },
+  churn: { form: 'line', hue: 'red' },
+  roadmap: { form: 'pie', hue: 'green' },
+  changelog: { form: 'upright', hue: 'yellow' },
+  biggest: { form: 'bars', hue: 'magenta' },
+  hotspots: { form: 'bars', hue: 'red' },
+  weekdays: { form: 'upright', hue: 'blue' },
+  hours: { form: 'line', hue: 'magenta' },
+  authors: { form: 'pie', hue: 'cyan' },
+  kinds: { form: 'pie', hue: 'yellow' },
+  docs: { form: 'bars', hue: 'green' },
+  folders: { form: 'pie', hue: 'magenta' },
+  disks: { form: 'bars', hue: 'red' },
+  space: { form: 'pie', hue: 'blue' },
+  types: { form: 'pie', hue: 'green' },
+  largest: { form: 'bars', hue: 'magenta' },
+  recent: { form: 'line', hue: 'cyan' },
+  ages: { form: 'upright', hue: 'yellow' },
+  ageSpace: { form: 'upright', hue: 'blue' },
+  counts: { form: 'bars', hue: 'green' },
+  typeCounts: { form: 'pie', hue: 'cyan' },
+}
 
 // The nine each kind of folder starts with.
 export const DEFAULTS: Record<Place, GraphId[]> = {
@@ -99,7 +128,7 @@ export const commitsFrom = (output: string): Commit[] =>
       return { time: Number(time) * 1000, author, changes }
     })
 
-const short = (value: number) =>
+export const short = (value: number) =>
   value >= 1e6 ? `${(value / 1e6).toFixed(1)}M` : value >= 1e4 ? `${(value / 1e3).toFixed(1)}k` : String(value)
 const plural = (count: number, one: string, many = `${one}s`) => `${short(count)} ${count === 1 ? one : many}`
 const sum = (values: number[]) => values.reduce((all, value) => all + value, 0)
@@ -143,13 +172,13 @@ const totals = (pairs: [string, number][]) => {
 }
 
 type Item = { label: string; value: number }
-// Horizontal bars, largest first as given; what does not fit is summed into Other.
-const bars = (items: Item[], note: string, say: (value: number) => string = short, isRanking = false): Graph => {
+// Named values, largest first as given; what does not fit is summed into Other, but a ranking just ends.
+const bars = (items: Item[], note: string, unit: Unit = 'count', isRanking = false): Extract<Graph, { kind: 'bars' }> => {
   const isLong = items.length > ROWS
   const top = items.slice(0, isLong && !isRanking ? ROWS - 1 : ROWS)
   if (isLong && !isRanking) top.push({ label: 'Other', value: sum(items.slice(ROWS - 1).map(item => item.value)) })
 
-  return { kind: 'bars', note, items: top.map(item => ({ ...item, text: say(item.value) })) }
+  return { kind: 'bars', note, items: top, unit, isRanking }
 }
 const none = (note: string): Graph => ({ kind: 'none', note })
 
@@ -159,33 +188,38 @@ const timeline = (first: number, now: number) => {
   const span = now - start
   const bucketOf = (time: number) => Math.min(BUCKETS - 1, Math.max(0, Math.floor(((time - start) / span) * BUCKETS)))
   const two = (value: number) => String(value).padStart(2, '0')
-  const date = new Date(start)
-  const day = `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
+  const say = (time: number) => {
+    const date = new Date(time)
+    const day = `${two(date.getMonth() + 1)}-${two(date.getDate())}`
+    if (span >= 2 * 86400000) return span > 300 * 86400000 ? `${date.getFullYear()}-${day.slice(0, 2)}` : day
 
-  return { bucketOf, from: span < 2 * 86400000 ? `${day.slice(5)} ${two(date.getHours())}:${two(date.getMinutes())}` : day }
+    return `${span > 86400000 ? `${day} ` : ''}${two(date.getHours())}:${two(date.getMinutes())}`
+  }
+
+  return { bucketOf, ticks: [say(start), say(start + span / 2), 'now'] }
 }
 
 const over = (points: { time: number; value: number }[], now: number, note: string): Graph => {
   if (points.length === 0) return none('Nothing to count yet.')
-  const { bucketOf, from } = timeline(Math.min(...points.map(point => point.time)), now)
+  const { bucketOf, ticks } = timeline(Math.min(...points.map(point => point.time)), now)
   const values = Array<number>(BUCKETS).fill(0)
   for (const { time, value } of points) values[bucketOf(time)] = (values[bucketOf(time)] ?? 0) + value
 
-  return { kind: 'columns', note, values, from, to: 'now' }
+  return { kind: 'columns', note, values, ticks }
 }
 
 const sizeOf = ({ commits, files, isWhole, now }: Facts): Graph => {
   const current = sum(files.map(file => file.lines))
   if (files.length === 0) return none('Needs a git project.')
   const steps = commits.map(({ time, changes }) => ({ time, net: sum(changes.map(change => change.added - change.removed)) }))
-  const { bucketOf, from } = timeline(Math.min(now, ...steps.map(step => step.time)), now)
+  const { bucketOf, ticks } = timeline(Math.min(now, ...steps.map(step => step.time)), now)
   // A history read to its start adds up from nothing; one cut short is worked back from the size now.
   const base = isWhole ? 0 : current - sum(steps.map(step => step.net))
   const values = Array.from({ length: BUCKETS }, (_, at) =>
     at === BUCKETS - 1 ? current : Math.max(0, base + sum(steps.filter(step => bucketOf(step.time) <= at).map(step => step.net))),
   )
 
-  return { kind: 'columns', note: plural(current, 'line'), values, from, to: 'now' }
+  return { kind: 'columns', note: plural(current, 'line'), values, ticks }
 }
 
 // The `## ` headings of MODULE_MAP that name a folder or file, by their lines; by their entries when none does.
@@ -220,12 +254,6 @@ const modulesOf = ({ files, moduleMap }: Facts): Graph => {
 
 export const graphsOf = (facts: Facts): Partial<Record<GraphId, Graph>> => {
   const { board, changelog, commits, files, now } = facts
-  const lines = sum(files.map(file => file.lines))
-  const share = (value: number) => {
-    const percent = (value / Math.max(1, lines)) * 100
-
-    return percent > 0 && percent < 1 ? '<1%' : `${Math.round(percent)}%`
-  }
   const byLines = (say: (path: string) => string) => totals(files.map(file => [say(file.path), file.lines]))
   const ofFiles = (graph: () => Graph) => (files.length === 0 ? none('Needs a git project.') : graph())
   const ofCommits = (graph: () => Graph) => (commits.length === 0 ? none('No commits yet.') : graph())
@@ -251,7 +279,7 @@ export const graphsOf = (facts: Facts): Partial<Record<GraphId, Graph>> => {
   return {
     size: sizeOf(facts),
     modules: modulesOf(facts),
-    languages: ofFiles(() => bars(byLines(languageOf), 'share of lines', share)),
+    languages: ofFiles(() => bars(byLines(languageOf), 'by lines')),
     commits: ofCommits(() => over(commits.map(({ time }) => ({ time, value: 1 })), now, plural(commits.length, 'commit'))),
     churn: ofCommits(() => over(changed, now, `${short(sum(changed.map(one => one.value)))} added or removed`)),
     roadmap:
@@ -267,15 +295,15 @@ export const graphsOf = (facts: Facts): Partial<Record<GraphId, Graph>> => {
             plural(items, 'item'),
           ),
     changelog: dated.length === 0 ? none('No dated entries in DOCS/CHANGELOG.md.') : over(dated, now, plural(dated.length, 'entry', 'entries')),
-    biggest: ofFiles(() => bars(named(ranked.slice(0, ROWS).map(file => ({ label: file.path, value: file.lines }))), 'lines', short, true)),
-    hotspots: ofCommits(() => bars(named(touched.slice(0, ROWS)), 'commits', short, true)),
+    biggest: ofFiles(() => bars(named(ranked.slice(0, ROWS).map(file => ({ label: file.path, value: file.lines }))), 'lines', 'count', true)),
+    hotspots: ofCommits(() => bars(named(touched.slice(0, ROWS)), 'commits', 'count', true)),
     weekdays: ofCommits(() =>
       bars(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label, at) => ({ label, value: days[at] ?? 0 })), plural(commits.length, 'commit')),
     ),
-    hours: ofCommits(() => ({ kind: 'columns', note: plural(commits.length, 'commit'), values: hours, from: '00:00', to: '23:59' })),
+    hours: ofCommits(() => ({ kind: 'columns', note: plural(commits.length, 'commit'), values: hours, ticks: ['00:00', '12:00', '23:00'] })),
     authors: ofCommits(() => bars(authors, plural(authors.length, 'person', 'people'))),
-    kinds: ofFiles(() => bars(byLines(kindOf), 'share of lines', share)),
-    docs: inDocs.length === 0 ? none('No DOCS files in git.') : bars(inDocs.map(file => ({ label: file.path.slice(file.path.lastIndexOf('/') + 1), value: file.lines })), 'lines', short, true),
+    kinds: ofFiles(() => bars(byLines(kindOf), 'by lines')),
+    docs: inDocs.length === 0 ? none('No DOCS files in git.') : bars(inDocs.map(file => ({ label: file.path.slice(file.path.lastIndexOf('/') + 1), value: file.lines })), 'lines', 'count', true),
     folders: ofFiles(() => bars(byLines(path => (path.includes('/') ? path.slice(0, path.indexOf('/')) : 'top level')), 'lines')),
   }
 }
@@ -324,43 +352,16 @@ export const diskGraphs = (walk: Walk): Partial<Record<GraphId, Graph>> => {
       walk.disks.length === 0
         ? none('No disks found.')
         : {
-            ...(bars(walk.disks.map(([label, used, total]) => ({ label, value: (used / total) * 100 })), 'percent full', value => `${Math.round(value)}%`, true) as Extract<Graph, { kind: 'bars' }>),
+            ...bars(walk.disks.map(([label, used, total]) => ({ label, value: (used / total) * 100 })), 'percent full', 'percent', true),
             most: 100,
           },
-    space: ofFiles(() => bars(table(walk.folders, 1), size, sizeText)),
-    types: ofFiles(() => bars(table(walk.types, 1), size, sizeText)),
-    largest: ofFiles(() => bars(named(walk.largest.map(([label, value]) => ({ label, value }))), 'size', sizeText, true)),
-    recent: ofFiles(() => ({ kind: 'columns', note: `${plural(sum(walk.recent), 'file')}${so}`, values: walk.recent, from: '4 weeks ago', to: 'today' })),
+    space: ofFiles(() => bars(table(walk.folders, 1), size, 'bytes')),
+    types: ofFiles(() => bars(table(walk.types, 1), size, 'bytes')),
+    largest: ofFiles(() => bars(named(walk.largest.map(([label, value]) => ({ label, value }))), 'by size', 'bytes', true)),
+    recent: ofFiles(() => ({ kind: 'columns', note: `${plural(sum(walk.recent), 'file')}${so}`, values: walk.recent, ticks: ['4 weeks ago', '2 weeks ago', 'today'] })),
     ages: ofFiles(() => bars(walk.ages.map(([label, , value]) => ({ label, value })), count)),
-    ageSpace: ofFiles(() => bars(walk.ages.map(([label, value]) => ({ label, value })), size, sizeText)),
+    ageSpace: ofFiles(() => bars(walk.ages.map(([label, value]) => ({ label, value })), size, 'bytes')),
     counts: ofFiles(() => bars(table(walk.folders, 2), count)),
     typeCounts: ofFiles(() => bars(table(walk.types, 2), count)),
   }
-}
-
-const UP = ' ▁▂▃▄▅▆▇█'
-const ACROSS = ' ▏▎▍▌▋▊▉█'
-
-// A bar of eighths; anything above zero shows at least a sliver.
-export const barOf = (value: number, most: number, width: number) => {
-  const eighths = most <= 0 || value <= 0 ? 0 : Math.max(1, Math.round((value / most) * width * 8))
-
-  return '█'.repeat(Math.floor(eighths / 8)) + (eighths % 8 > 0 ? ACROSS[eighths % 8] : '')
-}
-
-// The rows of a column chart, top first, spread over the whole width.
-export const columnsOf = (values: number[], width: number, rows: number): string[] => {
-  const most = Math.max(...values, 0)
-  const heights = Array.from({ length: width }, (_, x) => {
-    // Narrower than the values, a cell shows the largest of those it covers.
-    const from = Math.floor((x * values.length) / width)
-    const to = Math.max(from + 1, Math.floor(((x + 1) * values.length) / width))
-    const value = Math.max(...values.slice(from, to))
-
-    return most <= 0 || value <= 0 ? 0 : Math.max(1, Math.round((value / most) * rows * 8))
-  })
-
-  return Array.from({ length: rows }, (_, row) =>
-    heights.map(height => UP[Math.min(8, Math.max(0, height - (rows - 1 - row) * 8))]).join(''),
-  )
 }

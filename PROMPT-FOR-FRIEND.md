@@ -9,7 +9,7 @@ A friend sent me their Claude Code terminal setup as `~/Downloads/claude-termina
 
 What it contains:
 - `mods/`, seven Claude Code mods for `~/.claude/skills/`:
-  - `project-panel`: side panel with the project's roadmap and recent changes, updated live (`/roadmap`); right arrow at the empty prompt opens the changelog, then graphs of the project or folder (`/graphs`)
+  - `project-panel`: side panel with the project's roadmap and recent changes, updated live (`/roadmap`); right arrow at the empty prompt fills the window with graphs of the project or folder (`/graphs`)
   - `companion`: small animated Claude by the prompt that acts out what you are doing (`/companion on|off|claude`)
   - `project-look`: terminal colours and quiet animated effects that you choose to suit the project (`/look` opens a theme picker; `/look on|off|reset|effects on|effects off`)
   - `message-frames`: borders around messages (`/frames on|off`)

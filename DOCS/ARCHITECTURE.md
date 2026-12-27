@@ -14,7 +14,7 @@ loads the copies from there.
 
 - **Mods:** seven independent Claude Code plugins in TypeScript/TSX, loaded by Claude Code itself. There
   is no `package.json`, bundler or third-party JS dependency; the only import from outside is `claude-code`.
-- **Helpers:** Python 3 (`render.py` needs Pillow) and bash 4+ (`statusline.sh` uses `mapfile`) with `jq`.
+- **Helpers:** Python 3 (`render.py` and `picture.py` need Pillow) and bash 4+ (`statusline.sh` uses `mapfile`) with `jq`.
 - **Made on** Linux (Kubuntu, X11, Konsole) with Claude Code 2.1.358.
 - **Entry points:** `install.py`; each mod's `hooks/hooks.json`, which names its `register.ts(x)`.
 
@@ -47,7 +47,7 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 | `DOCS/` format → `project-panel` `docs.ts` | See §4 |
 
 Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in sibling files (`explain.ts`,
-`look.ts`, `themes.ts`, `picker.ts`, `editor.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `graphs.ts`, `kind.ts`), where most tests aim.
+`look.ts`, `themes.ts`, `picker.ts`, `editor.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `graphs.ts`, `charts.ts`, `kind.ts`), where most tests aim.
 
 ---
 
@@ -58,7 +58,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   own look, set aside when a theme is worn), `effect:<folder>`, `saved` (project-look: the person's own themes, all folders), `graphs:<folder>` (project-panel: the nine picked).
   `<folder>` is `CLAUDE_PROJECT_DIR`, falling back to the session's cwd, because cwd moves with `cd`.
 - **`atom` state** is what redraws the UI: `companion` `scene` and `character`, `project-look` `shades` and `picker`,
-  `project-panel` `board` and `full`. The board carries `shape: 'board-4'`.
+  `project-panel` `board` and `full`. The board carries `shape: 'board-5'`, `full` `'full-2'`.
 - **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
   `upgraded()` converts effects stored in the first version's format; keep it.
 - **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`, `started`, `walking`, `hidPanel`, `lastTop`, `windowful`),
@@ -102,10 +102,20 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 - **Effect:** `set_effect` → `problemWithEffect` → `motes.tsx` draws `motesAt(tick)` in the `Underlay`, 5 fps.
 - **Companion:** turn and tool events → `activityOf` → `scene` atom → `body.tsx` beside the prompt, 3 fps.
 - **Panel:** `session.start` → `findProject` → `changesOf` + `roadmapOf` → `board`; file times polled every 3 s.
-- **Big panel:** right arrow → `ui.key` → pane `project-big` replaces the side panel → `placeOf` (docs, code or folder) → `full`.
-  Graphs: `git grep -c` + `git log --numstat` → `graphsOf`; `walk.py` (3 s, then up to 60 s) → `diskGraphs`, only when one is picked.
-  Home is never read with git. Claude Code seats a pane `full` only for a typed command or a pressed button, not for `ui.key`, so the
-  arrow opens it docked and Enter presses the button. Seated full, `ui.key` is silent and `keys.tsx` sends the keys instead.
+- **Graphs page:** right arrow → `ui.key` → `showRow` + `openGraphs` → `placeOf` (docs, code or folder) → `full` → `Placed` drawing.
+  `git grep -c` + `git log --numstat` → `graphsOf`; `walk.py` (3 s, then up to 60 s) → `diskGraphs`, only when one is picked.
+  Home is never read with git. Numbers are in `graphs.ts`, drawing in `charts.ts`, one `Client` (`card.tsx`) per graph.
+- **Why the page is a conversation row:** Claude Code gives a pane `full` only for a typed command or a pressed button, docks at most
+  45% wide, and lets `BesidePrompt` float 40×8 cells. So the page is a `$.ui.place` row as tall as the view, scrolled to while the key
+  is answered, with the side panel closed meanwhile. It is drawn blank and too tall first; `onScreen` then says how much shows (`fit`).
+  Each opening places a new row, and old ones draw nothing. Rows a turn adds are drawn empty while the page is up (`HIDDEN`).
+- **Graphs as a picture:** `picture.py which` picks `way` at `session.start`. When the whole page is in view, `Placed` draws it empty and
+  `paint` runs `picture.py draw`, which writes the picture straight to the terminal (also through a background session's relay).
+  `kitty` pictures lie over the text: they stay while Claude writes, and must be cleared (`paint($, '')`) on closing, on a question
+  (`Ask`, `AskUserQuestion`, `ExitPlanMode`), on any other key and at `session.end`. `iterm` and `sixel` pictures live in the cells:
+  they go when the cells are written, hence the slightly different ground (`beside`) of the empty page, and give way to characters
+  while Claude writes. Terminals are told apart by environment variables only, as a query's answer would land in the prompt.
+- **While Claude writes:** text still being streamed cannot be hidden and pushes the page up; `keepInView` puts it back each second and after the reply.
 - **Docs keeper:** `turn.start` snapshots each project with `state.py`; `classic.Stop` compares with
   `undocumented` and blocks once per turn if code changed and no doc did.
 - **Images:** `prompt.submit` reads the bytes → `render.py` → `session.append` adds a `picture` row.
@@ -138,6 +148,7 @@ and can be rebuilt (§8).
 - **`tui` is always set to `fullscreen`.** The panel, companion, effects and hover cards need it.
 - **docs-keeper needs a git repo with at least one commit;** without a HEAD it stays silent. It ignores `.md`
   files, and any one `DOCS` edit in the turn satisfies it for all code changes in that project.
+- **Pictures were tested** in Konsole (all three ways) and xterm (sixel), not in the other terminals; `way` in `picture.py` lists them.
 - **`tty.py` is Linux only** (`/proc`, `/dev/pts`). Looks were only tested in Konsole.
 - **`notify.sh` detects focus only with `WINDOWID` and `xprop`** (X11). Without them it notifies every time.
 - **`statusline.sh` uses GNU `date -d`**, and `inline-images` opens files with `xdg-open`; neither suits macOS.

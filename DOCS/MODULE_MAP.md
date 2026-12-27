@@ -75,7 +75,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `type Look`, `NAMES` (six colour names), `contrast(a, b)`.
 - `problemWith(input)`, `codesFor(look) -> string` (OSC codes), `RESET`, `shadesOf(look) -> Shades`.
 ### hooks/themes.ts
-- `THEMES: Record<string, Look>` — midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin; the key is the `/look` word.
+- `THEMES: Record<string, Look>` — midnight, forest, ember, orchid, slate, dracula, nord, gruvbox, tokyo, catppuccin, corpo; the key is the `/look` word.
 ### hooks/picker.ts
 - `type Choice {key, look}`, `choicesOf(own, saved) -> Choice[]` (themes, then `saved:<name>`, then the project's own look as `own`).
 - `stepFrom(choices, worn, 1 | -1) -> Look`, `ownLookOf(own, worn, saved)`, `isSame(a, b)`, `isTheme(look)`.
@@ -93,18 +93,23 @@ register module). `$` is Claude Code's `EngineInterface`.
 
 ## mods/project-panel/ — roadmap and changes side panel
 
-### hooks/register.tsx — commands `/roadmap`, `/graphs`; `ui.key` (right arrow, keys of the big panel), `ui.message`, `ui.close`, `session.start`, `tool.call`, `turn.complete`; `ui.render` Pane `project-panel` (side) and `project-big`
+### hooks/register.tsx — commands `/roadmap`, `/graphs`; `ui.key` (right arrow, keys of the graphs page), `prompt.submit`, `session.start`, `session.end`, `tool.call`, `turn.start`, `turn.complete`; `ui.render` Pane `project-panel`, `Ask`, `AskUserQuestion`, `Placed` (graphs page) and the rows in `HIDDEN`
 ### hooks/docs.ts
 - `changesOf(markdown) -> string[]` — six newest changelog headings.
-- `logOf(markdown, most) -> string` — the changelog from its newest release, comments removed. `linesOf(log, width) -> Line[]` — wrapped rows.
 - `roadmapOf(markdown) -> {doing, check, todo, done}` — sorted P1, P2, rest.
 ### hooks/graphs.ts — pure; facts in, graphs out
 - `TITLES`, `GRAPHS`, `type GraphId` — all 24 graphs. `DEFAULTS[place]` — the nine each kind of folder starts with. `DISK` — those from `walk.py`.
 - `picksFrom(stored, place)`, `swapped(picks, at, isEmpty)`; `filesFrom`, `commitsFrom` — parse git output.
-- `graphsOf(facts)`, `diskGraphs(walk)` -> graphs by id; `named(items)`, `sizeText(bytes)`; `barOf`, `columnsOf` — block characters.
-### hooks/keys.tsx — client module; sends the keys while the panel fills the window
+- `graphsOf(facts)`, `diskGraphs(walk)` -> graphs by id; `named(items)`, `sizeText(bytes)`; `FORMS` — each graph's chart form and hue.
+### hooks/charts.ts — pure; numbers in, coloured cells out
+- `cardOf(place, id, graph, colours, width, height) -> Canvas` — one framed graph; `cutsOf(all)` — thirds of a size.
+- `Canvas` (`put`, `write`, `text()`, `runs(ground)`), `scaleOf(most, parts, unit)` — round axis numbers; `PLAIN`, `type Colours`, `LEAST`.
+### hooks/picture.py — the page as a picture, written to the terminal; needs Pillow
+- `which` prints `kitty`, `iterm`, `sixel` or `text`; `draw <file.png> <way>` with the page as JSON on stdin; `clear`.
+- `way(env)`, `draw(page, cell) -> Image`, `sixel(image, colours) -> bytes`, `cell_of(tty)` — a character's size in pixels.
+### hooks/card.tsx — client module (default export); draws one `cardOf`
 ### hooks/walk.py — `walk.py <folder> [seconds]`: JSON of disk use, file types, ages; reads names, sizes and times only
-### types/index.d.ts — `Item`, `Board`, `Graph`, `Place`, `Full`; plugin state `project-panel` (`board`, `full`)
+### types/index.d.ts — `Item`, `Board`, `Unit`, `Graph`, `Place`, `Full`; plugin state `project-panel` (`board`, `full`)
 
 ## docs-system/ — bundled copy of the docs plugin (original lives in its own repo)
 

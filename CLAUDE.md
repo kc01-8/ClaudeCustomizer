@@ -36,7 +36,7 @@ Gitignored / per-machine (each clone recreates): `claude-terminal.zip` (rebuild 
 `.claude/settings.local.json`.
 
 ## Working together
-- **Remote:** none yet. <!-- TODO(human): add the remote URL if you publish this. -->
+- **Remote:** `origin`, https://github.com/kc01-8/ClaudeCustomizer (public: nothing private in files or commit messages).
 - **Claim work in `DOCS/ROADMAP.md`** before starting an item (set Owner + branch, commit that first)
   so collaborators see it. Prefer feature branches; pull before you push.
 - **He who creates a branch shall also destroy it.** When a branch's work is finished (merged into

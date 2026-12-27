@@ -10,51 +10,6 @@ export const changesOf = (markdown: string) =>
     .filter(title => /^[\[v\d]/.test(title))
     .slice(0, 6)
 
-// The changelog from its newest release on, cut at a line: more than anyone scrolls through.
-export const logOf = (markdown: string, most = 60000) => {
-  const start = markdown.search(/^## [\[v\d]/m)
-  if (start < 0) return ''
-  const log = markdown.slice(start).replace(/<!--[\s\S]*?-->\n?/g, '')
-
-  return log.length <= most ? log : log.slice(0, log.lastIndexOf('\n', most))
-}
-
-export type Line = { text: string; isHeading: boolean }
-
-// The log as the rows of a window this wide, so that it can scroll row by row.
-export const linesOf = (log: string, width: number): Line[] => {
-  const blocks: string[] = []
-  let isOpen = false
-  for (const line of log.split('\n')) {
-    const isBlank = line.trim() === '' || /^-{3,}$/.test(line.trim())
-    // A line that starts nothing of its own carries on the bullet or paragraph above it.
-    if (!isBlank && isOpen && !/^\s*([-*|]|\d+\.) ?|^#/.test(line)) blocks[blocks.length - 1] += ` ${line.trim()}`
-    else if (!isBlank) blocks.push(line.trimEnd())
-    isOpen = !isBlank && !line.startsWith('#')
-  }
-
-  return blocks.flatMap((block, at) => {
-    const isHeading = block.startsWith('#')
-    const lead = /^(\s*)[-*] /.exec(block)
-    const indent = lead ? `${lead[1]}  ` : ''
-    const rows: string[] = []
-    let row = lead ? `${lead[1]}• ` : ''
-    let isEmpty = true
-    for (const word of plain(block.replace(/^#+ |^\s*[-*] /, '')).split(/\s+/)) {
-      if (!isEmpty && row.length + 1 + word.length > width) {
-        rows.push(row)
-        row = indent
-        isEmpty = true
-      }
-      row += isEmpty ? word : ` ${word}`
-      isEmpty = false
-    }
-    rows.push(row)
-
-    return [...(isHeading && at > 0 ? [{ text: '', isHeading: false }] : []), ...rows.map(text => ({ text, isHeading }))]
-  })
-}
-
 // P1 rows lead, then P2, then the rest, each in the file's order.
 const rank = (item: string) => Number(/^P(\d)\b/.exec(item)?.[1] ?? 9)
 

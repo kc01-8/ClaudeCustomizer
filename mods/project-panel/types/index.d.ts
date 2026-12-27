@@ -3,8 +3,6 @@ export type Item = { title: string; status: string; notes: string }
 export type Board = {
   project: string
   changes: string[]
-  // The changelog's text, for the full view.
-  log: string
   doing: Item[]
   // Built, waiting for the person to check it.
   check: Item[]
@@ -12,20 +10,22 @@ export type Board = {
   done: number
 }
 
-// One graph, ready to draw at any width.
+export type Unit = 'count' | 'bytes' | 'percent'
+
+// One graph's numbers, ready to draw at any size: named values, values evenly spread over time, or why there are none.
 export type Graph =
-  | { kind: 'bars'; note: string; items: { label: string; value: number; text: string }[]; most?: number }
-  | { kind: 'columns'; note: string; values: number[]; from: string; to: string }
+  | { kind: 'bars'; note: string; items: { label: string; value: number }[]; unit: Unit; isRanking: boolean; most?: number }
+  | { kind: 'columns'; note: string; values: number[]; ticks: string[] }
   | { kind: 'none'; note: string }
 
 // What the folder is: a project with DOCS/, a git project without, or any other folder.
 export type Place = 'docs' | 'code' | 'folder'
 
-// The full view: which page is up, how far it is scrolled, the nine graphs picked, and each graph once counted.
-export type Full = { place: Place; name: string; page: 'changelog' | 'graphs'; top: number; picks: string[]; graphs: Record<string, Graph> | null }
+// The graphs page: the nine picked, and each graph once counted.
+export type Full = { place: Place; name: string; picks: string[]; graphs: Record<string, Graph> | null }
 
 declare module 'claude-code' {
   interface PluginState {
-    'project-panel': { board: Shaped<Board | null>; full: Full | null }
+    'project-panel': { board: Shaped<Board | null>; full: Shaped<Full | null> }
   }
 }

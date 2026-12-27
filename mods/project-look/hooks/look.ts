@@ -43,4 +43,4 @@ export const RESET =
   '\x1b]111\x07\x1b]110\x07' + NAMES.map((_, at) => `\x1b]104;${at + 1}\x07\x1b]104;${at + 9}\x07`).join('')
 
 // What other mods draw with: the look's colours, and a ground a shade above its own for panels.
-export const shadesOf = ({ name: _, background, ...colours }: Look) => ({ ...colours, panel: lighter(background, 0.05) })
+export const shadesOf = ({ name: _, background, ...colours }: Look) => ({ ...colours, background, panel: lighter(background, 0.05) })

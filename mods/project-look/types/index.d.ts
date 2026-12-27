@@ -1,4 +1,5 @@
 export type Shades = {
+  background: string
   text: string
   panel: string
   red: string
@@ -9,7 +10,7 @@ export type Shades = {
   cyan: string
 }
 
-export type WornLook = Omit<Shades, 'panel'> & { name: string; background: string }
+export type WornLook = Omit<Shades, 'panel'> & { name: string }
 
 // The Customize screen: the look it started from, and whether the last step hit the end of its dial.
 export type Editing = { base: WornLook; isAtEnd: boolean }

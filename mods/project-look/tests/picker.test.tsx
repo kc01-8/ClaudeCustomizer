@@ -40,7 +40,7 @@ const begin = async ($: any, on: any) => {
 
 test('steps go round the ends, and start at an end when nothing is worn', async () => {
   const all = choicesOf(OWN)
-  expect(all.length).toBe(11)
+  expect(all.length).toBe(12)
   expect(stepFrom(all, null, 1)).toEqual(midnight)
   expect(stepFrom(all, null, -1)).toEqual(OWN)
   expect(stepFrom(all, OWN, 1)).toEqual(midnight)
@@ -85,14 +85,14 @@ test("No theme gives the terminal's colours back and keeps the project's own loo
 test("a theme does not lose the project's own look, and /look next comes round to it", async ($, on) => {
   const { printed, look } = await begin($, on)
   await $.tool.run({ tool: 'mcp__project-look__set_look', ...OWN } as never)
-  await look('catppuccin')
+  await look('corpo')
   await look('next')
   expect(printed.at(-1)).toBe(codesFor(OWN))
   await look('prev')
-  expect(printed.at(-1)).toBe(codesFor(THEMES.catppuccin!))
+  expect(printed.at(-1)).toBe(codesFor(THEMES.corpo!))
   await look('reset')
   await look('prev')
-  expect(printed.at(-1)).toBe(codesFor(THEMES.catppuccin!))
+  expect(printed.at(-1)).toBe(codesFor(THEMES.corpo!))
 })
 
 test('every dial changes every theme, and stops while it is still readable', async () => {

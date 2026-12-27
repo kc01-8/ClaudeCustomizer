@@ -1,19 +1,21 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Full, Graph, Item, Place } from '../types'
-import { changesOf, linesOf, logOf, roadmapOf } from './docs'
-import {
-  barOf, columnsOf, commitsFrom, DEFAULTS, DISK, diskGraphs, filesFrom, graphsOf, picksFrom, ROWS, SHOWN, swapped, TITLES,
-} from './graphs'
+import type { Graph, Item, Place } from '../types'
+import { cutsOf, LEAST, PLAIN } from './charts'
+import type { Colours } from './charts'
+import { changesOf, roadmapOf } from './docs'
+import { commitsFrom, DEFAULTS, DISK, diskGraphs, filesFrom, FORMS, graphsOf, picksFrom, swapped, TITLES } from './graphs'
 import type { GraphId, Walk } from './graphs'
 
 const PANE = 'project-panel'
-// The big panel: the whole changelog, then the graphs.
-const BIG = 'project-big'
-const KEYS = ['right', 'left', 'up', 'down', 'pageup', 'pagedown', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-const board = atom({ plugin: 'project-panel', key: 'board' } as const, null, { shape: 'board-4' })
-const full = atom({ plugin: 'project-panel', key: 'full' } as const, null)
+// Every kind of row a turn adds to the conversation; never one that asks the person something.
+const HIDDEN = [
+  'AssistantMessage', 'ToolUse', 'ToolResult', 'ToolGroup', 'ToolProgress', 'Spinner', 'TurnDuration', 'InfoNotice',
+] as const
+const KEYS = ['left', 'escape', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+const board = atom({ plugin: 'project-panel', key: 'board' } as const, null, { shape: 'board-5' })
+const full = atom({ plugin: 'project-panel', key: 'full' } as const, null, { shape: 'full-2' })
 
 const textOf = ($: EngineInterface, path: string) => $.fs.read(path).catch(() => undefined)
 
@@ -75,7 +77,6 @@ const refresh = async ($: EngineInterface, cwd: string) => {
   const next = {
     project: folder.slice(folder.lastIndexOf('/') + 1),
     changes: changesOf(changelog),
-    log: logOf(changelog),
     ...roadmapOf(roadmap),
   }
   await update($, board, () => next)
@@ -173,87 +174,122 @@ const countGraphs = async ($: EngineInterface) => {
   await Promise.all([countProject($, here(), place), countDisk($, here())])
 }
 
-// The furthest the page scrolls, and a windowful of it, as last drawn.
-let lastTop = 0
-let windowful = 1
+// Whether the graphs page is up, for the key hooks, which have no time to ask.
+let isUp = false
 let hidPanel = false
+// The row of the conversation that holds the page: a new one at its end each time, as an old one is far up by then.
+let row = ''
+// How tall the page is, for a window of this size, once the row has said how much of it shows.
+let fit = { window: '', rows: 0 }
+let guessed = ''
+// While Claude works, new rows push the page up.
+let isWorking = false
+let answeredAt = 0
+let isWhole = false
+// True from a turn's start until the page is back in place after it.
+let isMoving = false
 
-// As wide as a docked pane may be, with the keys in it. Claude Code gives the whole window (`full`) only to a typed
-// command or a pressed button, never to an arrow key.
-const openBig = ($: EngineInterface, isFull = false) =>
-  $.ui.open({ id: BIG, title: 'Project', columns: 500, closeOnEscape: true, ...(isFull ? { placement: 'full' as const } : { focus: true as const }) })
+// How this terminal takes a picture of the page; `text` draws it with characters instead.
+let way = 'text'
+// The picture that should be on the screen and the one that is, as the JSON given to picture.py; '' for none.
+let wanted = ''
+let painted = ''
+let painting: Promise<void> = Promise.resolve()
 
-const fillBig = async ($: EngineInterface, asked?: 'graphs') => {
+const picture = async ($: EngineInterface, args: string[], stdin = '') =>
+  $.process.run(['python3', '-I', `${$.plugin.root}/hooks/picture.py`, ...args], {
+    env: await $.process.hookEnv(), stdin, timeoutMs: 15000,
+  })
+
+const paintNow = async ($: EngineInterface) => {
+  while (painted !== wanted) {
+    const page = wanted
+    if (page !== '') {
+      // The empty page has to be on the screen first: written later, it would wipe out the picture.
+      await $.clock.sleep(150)
+      if (page !== wanted) continue
+      const ran = await picture($, ['draw', `${(await $.process.hookEnv()).CLAUDE_PLUGIN_DATA}/graphs-${await $.session.id()}.png`, way], page)
+      if (ran.exitCode !== 0) {
+        $.ui.log(`no picture: ${ran.stderr.trim()}`, { to: 'debug' })
+        way = 'text'
+        wanted = ''
+        $.ui.invalidate('ui.render')
+      }
+    } else if (way === 'kitty') await picture($, ['clear'])
+    painted = page
+  }
+}
+
+const paint = ($: EngineInterface, page: string) => {
+  if (page === wanted) return painting
+  wanted = page
+  painting = painting.then(() => paintNow($)).catch(error => $.ui.log(String(error), { to: 'debug' }))
+
+  return painting
+}
+
+// Claude Code gives a pane the whole window only for a typed command or a pressed button. A row of the conversation as
+// tall as the view fills it just as well, and may be scrolled to while a key is being answered.
+const showRow = async ($: EngineInterface) => {
+  isUp = true
+  isWhole = false
+  guessed = ''
+  row = `graphs-${await $.clock.now()}`
+  const placed = await $.ui.place({ id: row })
+  if ('requestId' in placed && placed.requestId)
+    await $.ui.scroll({ to: { requestId: placed.requestId }, block: 'end' })
+      .catch(error => $.ui.log(String(error), { to: 'debug' }))
+}
+
+// Moves the page to the end again when what Claude wrote has pushed it up.
+const keepInView = async ($: EngineInterface) => {
+  if (isMoving && !isWorking && (await $.clock.now()) - answeredAt > 3000) {
+    isMoving = false
+    if (isUp) $.ui.invalidate('ui.render')
+  }
+  if (!isUp || isWhole || !isMoving) return
+  await showRow($)
+  $.ui.invalidate('ui.render')
+}
+
+const openGraphs = async ($: EngineInterface) => {
   const folder = here()
   const place = await placeOf($)
-  const page: Full['page'] = asked ?? (place === 'docs' ? 'changelog' : 'graphs')
   const picks = picksFrom(await $.store.get(`graphs:${folder}`), place)
-  await update($, full, () => ({ place, name: folder.slice(folder.lastIndexOf('/') + 1) || '/', page, top: 0, picks, graphs: null }))
-  if (page === 'graphs') await countGraphs($)
+  await update($, full, () => ({ place, name: folder.slice(folder.lastIndexOf('/') + 1) || '/', picks, graphs: null }))
+  if ((await $.ui.panes()).some(pane => pane.id === PANE)) {
+    hidPanel = true
+    await $.ui.close({ id: PANE })
+  }
+  await countGraphs($)
 }
 
-// It stands in for the side panel, whose width a second docked pane would keep.
-const hidePanel = async ($: EngineInterface) => {
-  if (!(await $.ui.panes()).some(pane => pane.id === PANE)) return
-  hidPanel = true
-  await $.ui.close({ id: PANE })
-}
-
-const leaveBig = async ($: EngineInterface) => {
+const closeGraphs = async ($: EngineInterface) => {
+  if (!isUp) return
+  isUp = false
+  await paint($, '')
   await update($, full, () => null)
   if (!hidPanel) return
   hidPanel = false
   await $.ui.open({ id: PANE, title: 'Project' })
 }
 
-const closeBig = async ($: EngineInterface) => {
-  await $.ui.close({ id: BIG })
-  await leaveBig($)
-}
-
-// The ring stays on the button that was pressed, which is gone, so the keys are handed over.
-const fillWindow = async ($: EngineInterface) => {
-  await openBig($, true)
-  await $.ui.focus({ requestId: BIG, key: 'keys' })
-}
-
-const scrollBy = ($: EngineInterface, rows: number) =>
-  update($, full, now => now && { ...now, top: Math.max(0, Math.min(lastTop, now.top + rows)) })
-
-const turnTo = async ($: EngineInterface, page: Full['page']) => {
-  await update($, full, now => now && { ...now, page, top: 0 })
-  if (page === 'graphs') await countGraphs($)
-}
-
-const pick = async ($: EngineInterface, change: (now: Full) => GraphId[]) => {
+const pressed = async ($: EngineInterface, key: string) => {
+  if (key === 'left' || key === 'escape') return closeGraphs($)
   const now = await read($, full)
   if (now === null) return
-  const picks = change(now)
-  await update($, full, was => was && { ...was, picks })
+  const picks =
+    key === '0' ? DEFAULTS[now.place] : swapped(picksFrom(now.picks, now.place), Number(key) - 1, id => now.graphs?.[id]?.kind === 'none')
+  await update($, full, was => was && { ...was, picks: picks as GraphId[] })
   await $.store.set(`graphs:${here()}`, picks)
   await countDisk($, here())
 }
 
-// What a key does in the big panel.
-const press = async ($: EngineInterface, key: string) => {
-  const now = await read($, full)
-  if (now === null) return
-  if (key === 'up') return scrollBy($, -1)
-  if (key === 'down') return scrollBy($, 1)
-  if (key === 'pageup') return scrollBy($, -windowful)
-  if (key === 'pagedown') return scrollBy($, windowful)
-  if (key === 'left') return now.page === 'graphs' && now.place === 'docs' ? turnTo($, 'changelog') : void (await closeBig($))
-  if (now.page === 'changelog') return key === 'right' ? turnTo($, 'graphs') : undefined
-  if (key === '0') return pick($, ({ place }) => DEFAULTS[place])
-  if (/^[1-9]$/.test(key))
-    return pick($, ({ picks, place, graphs }) =>
-      swapped(picksFrom(picks, place), Number(key) - 1, id => graphs?.[id]?.kind === 'none'),
-    )
-}
+const inBackground = ($: EngineInterface, work: Promise<unknown>) =>
+  void work.catch(error => $.ui.log(String(error), { to: 'debug' }))
 
-// A path is told by its end, any other name by its start.
-const fitted = (label: string, width: number) =>
-  label.length <= width ? label : label.includes('/') ? `…${label.slice(1 - width)}` : `${label.slice(0, width - 1)}…`
+// The next colour, too close to tell apart.
+const beside = (colour: string) => `#${(parseInt(colour.slice(1), 16) ^ 1).toString(16).padStart(6, '0')}`
 
 export const register: Register = on => {
   let cwd = ''
@@ -266,8 +302,15 @@ export const register: Register = on => {
       description: "Show the project's roadmap and recent changes in a side panel",
     })
     await $.command.register({ name: 'graphs', description: 'Show graphs of this project or folder over the whole window' })
+    // A reload keeps the state but not this file's variables.
+    isUp = false
+    await update($, full, () => null)
     if (await refresh($, cwd)) void $.ui.open({ id: PANE, title: 'Project' })
+    inBackground($, picture($, ['which']).then(ran => {
+      if (ran.exitCode === 0) way = ran.stdout.trim()
+    }))
     $.clock.every(3000, () => follow($))
+    $.clock.every(1000, () => keepInView($))
 
     return next(e)
   })
@@ -289,14 +332,15 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'graphs' }, async $ => {
-    await hidePanel($)
-    await openBig($, true)
-    void fillBig($, 'graphs')
+    if (isUp) return { text: 'The graphs are already open.' }
+    // After the command's own lines, which would push the page up.
+    inBackground($, openGraphs($).then(() => showRow($)))
 
     return { text: 'Graphs opened.' }
   })
 
   on('command.run', { command: 'roadmap' }, async $ => {
+    await closeGraphs($)
     const isFound = await refresh($, cwd)
     if (!isFound) return { text: 'No DOCS/ROADMAP.md or DOCS/CHANGELOG.md in or around this folder.' }
     await $.ui.open({ id: PANE, title: 'Project' })
@@ -304,41 +348,66 @@ export const register: Register = on => {
     return { text: 'Project panel opened.' }
   })
 
-  // Right arrow at the empty prompt opens the big panel, as left arrow opens the agents. A key waits 50 ms at most for
-  // this hook, so only the open is awaited. Still open behind the prompt, the panel takes the keys again as it was.
+  // Right arrow at the empty prompt opens the graphs, as left arrow opens the agents. A key waits 50 ms at most for this
+  // hook, so nothing but the prompt is awaited.
   on('ui.key', { component: 'Prompt', key: 'right' }, async ($, e, next) => {
-    if (e.ctrl || e.shift || e.meta || started === '' || (await $.prompt.read()).text !== '') return next(e)
-    const isOpen = (await read($, full)) !== null
-    await hidePanel($)
-    await openBig($)
-    if (!isOpen) void fillBig($)
+    if (e.ctrl || e.shift || e.meta || started === '' || isUp || (await $.prompt.read()).text !== '') return next(e)
+    await showRow($)
+    inBackground($, openGraphs($))
 
     return {}
   })
 
-  on('ui.key', { component: 'Pane', requestId: BIG, key: KEYS }, async ($, e, next) => {
-    if (e.ctrl || e.shift || e.meta) return next(e)
-    void press($, e.key).catch(error => $.ui.log(String(error), { to: 'debug' }))
+  // Any key that is not one of the page's own closes it and does what it always does: menus and typed text need the room.
+  on('ui.key', { component: 'Prompt' }, async ($, e, next) => {
+    if (!isUp) return next(e)
+    const isOurs = KEYS.includes(e.key) && !e.ctrl && !e.shift && !e.meta && (await $.prompt.read()).text === ''
+    inBackground($, isOurs ? pressed($, e.key) : closeGraphs($))
 
-    return {}
+    return isOurs ? {} : next(e)
   })
 
-  on('ui.message', { requestId: BIG }, async ($, e) => {
-    const key = (e.data as { key?: unknown } | null)?.key
-    if (typeof key === 'string') await press($, key)
+  // Whatever Claude asks must not be behind the page.
+  on('ui.render', { component: ['Ask', 'AskUserQuestion'] }, ($, e, next) => {
+    if (isUp) inBackground($, closeGraphs($))
 
-    return {}
+    return next(e)
   })
 
-  on('ui.close', { id: BIG }, async ($, e, next) => {
-    const closed = await next(e)
-    await leaveBig($)
+  on('tool.call', { tool: ['AskUserQuestion', 'ExitPlanMode'] }, async ($, e, next) => {
+    if (e.agentId === undefined) await closeGraphs($)
 
-    return closed
+    return next(e)
+  })
+
+  on('session.end', async ($, e, next) => {
+    await paint($, '')
+
+    return next(e)
+  })
+
+  // A prompt sent from the page goes back to the conversation to show its answer.
+  on('prompt.submit', async ($, e, next) => {
+    await closeGraphs($)
+
+    return next(e)
+  })
+
+  on('turn.start', ($, e, next) => {
+    if (e.agentId === undefined) isWorking = isMoving = true
+
+    return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
+    if (e.agentId === undefined) {
+      isWorking = false
+      answeredAt = await $.clock.now()
+      // The page is put at the end once more, and measured afresh now that nothing moves.
+      fit = { window: '', rows: 0 }
+      isWhole = false
+    }
     if (cwd !== '') await refresh($, cwd)
 
     return result
@@ -413,125 +482,84 @@ export const register: Register = on => {
     )
   })
 
-  on('ui.render', { component: 'Pane', requestId: BIG }, async ($, e) => {
-    const table = $.ui.resolve(e)
-    const { Box, Button, Text } = table
+  // What Claude writes behind the page would push it up, so rows drawn meanwhile stay empty; closing it draws them again.
+  on('ui.render', { component: HIDDEN }, async ($, e, next) => {
+    if (!isUp || e.surface !== 'terminal' || (await read($, full)) === null) return next(e)
+    const { Box } = $.ui.resolve(e)
+
+    return <Box />
+  })
+
+  on('ui.render', { component: 'Placed' }, async ($, e, next) => {
+    if (e.props.plugin !== 'project-panel') return next(e)
     const now = await read($, full)
-    if (now === null) return <Text dimColor>Opening…</Text>
-    const docs = await read($, board)
+    if (now === null || !isUp || e.props.id !== row || e.surface !== 'terminal') return next(e)
+    const { Box, Client, Text } = $.ui.resolve(e)
     const shades = await shadesNow($)
-    const isFull = e.props.placement === 'full'
-    const room = Math.max(24, e.props.bodyColumns - 2)
-    const body = Math.max(ROWS + 2, e.props.scroll.bodyRows - (isFull ? 2 : 3))
-    const isGraphs = now.page === 'graphs'
-    const accent = shades?.cyan ?? 'cyan'
-
-    const page = (content: unknown, hint: string) => (
-      <Box
-        flexDirection="column"
-        paddingX={1}
-        width="100%"
-        minHeight={e.props.scroll.bodyRows}
-        {...(shades ? { backgroundColor: shades.panel } : {})}
-      >
-        <Box gap={3}>
-          <Text bold {...(shades ? { color: shades.magenta } : {})}>{`${now.name} ${isGraphs ? 'graphs' : 'changelog'}`}</Text>
-          {!isFull && (
-            <Button key="whole" plain dimColor autoFocus onPress={() => fillWindow($)}>
-              Enter: expand
-            </Button>
-          )}
-        </Box>
-        <Box height={isFull ? 1 : 2}>
-          {isFull && 'Client' in table ? (
-            <table.Client key="keys" module="./keys.tsx" props={{ hint }} width={room} height={1} autoFocus />
-          ) : (
-            <Text dimColor wrap="truncate-end">{hint}</Text>
-          )}
-        </Box>
-        {content as never}
-      </Box>
-    )
-
-    if (!isGraphs) {
-      const lines = linesOf(docs?.log ?? '', Math.min(room, 120))
-      windowful = body
-      lastTop = Math.max(0, lines.length - body)
-
-      return page(
-        <Box flexDirection="column">
-          {lines.length === 0 && <Text dimColor>No changes in DOCS/CHANGELOG.md yet.</Text>}
-          {lines.slice(now.top, now.top + body).map(line => (
-            <Text bold={line.isHeading} {...(line.isHeading ? { color: accent } : {})} wrap="truncate-end">
-              {line.text || ' '}
-            </Text>
-          ))}
-        </Box>,
-        `→ graphs   ↑↓ scroll${lines.length > body ? ` (${Math.round((Math.min(now.top, lastTop) / lastTop) * 100)}%)` : ''}   ← or Esc close`,
-      )
-    }
-
-    const across = room >= 105 ? 3 : room >= 70 ? 2 : 1
-    const inner = Math.floor((room - (across - 1) * 3) / across)
+    const colours = Object.fromEntries(
+      Object.entries(PLAIN).map(([name, plain]) => [name, shades?.[name] ?? (name === 'background' && shades?.panel ? shades.panel : plain)]),
+    ) as Colours
+    const columns = e.viewport?.columns ?? 80
+    const most = e.viewport?.rows ?? 24
+    const { onScreen } = e.props
+    isWhole = onScreen ? onScreen.first === 0 && onScreen.last === onScreen.of - 1 : false
+    // Drawn blank and too tall at first: what shows of it is the room there is.
+    if (fit.window !== `${columns}x${most}`) {
+      // Only its end in view tells the whole of it.
+      const isAtEnd = onScreen ? onScreen.of >= most && onScreen.last === onScreen.of - 1 : false
+      if (guessed !== row && !(isAtEnd || (isMoving && onScreen))) return <Box width={columns} height={most} backgroundColor={colours.background} />
+      const showing = onScreen ? onScreen.last - onScreen.first + 1 : 0
+      // Half scrolled in, while Claude writes, it says little: a guess does until the page is next put at the end.
+      if (guessed !== row && isAtEnd && showing >= most / 2) fit = { window: `${columns}x${most}`, rows: showing }
+      else guessed = row
+    } else if (!isMoving && onScreen && onScreen.first > 0 && onScreen.last === onScreen.of - 1 && onScreen.of === fit.rows)
+      // Something under the conversation took some rows.
+      fit = { ...fit, rows: onScreen.last - onScreen.first + 1 }
+    const rows = guessed === row ? Math.max(1, most - 8) : fit.rows
+    const isRoomy = columns >= LEAST.columns && rows >= LEAST.rows
     const picks = picksFrom(now.picks, now.place)
-    const rows = Array.from({ length: Math.ceil(SHOWN / across) }, (_, at) => picks.slice(at * across, (at + 1) * across))
-    // A title, the graph and a blank row; the last blank row may fall off the end.
-    const card = ROWS + 2
-    const fits = Math.max(1, Math.floor((body + 1) / card))
-    windowful = fits
-    lastTop = Math.max(0, rows.length - fits)
+    // A kitty picture lies over the text and stays put while Claude writes; the others live in the cells, so must not move.
+    const isHeld = way === 'kitty' && isMoving && guessed !== row
+    if (way !== 'text' && isRoomy && columns <= 255 && now.graphs !== null && (isWhole || isHeld)) {
+      const cards = picks.map((id, at) => ({ place: at + 1, title: TITLES[id], ...FORMS[id], graph: now.graphs?.[id] ?? null }))
+      const hint = '1-9 swap a graph      0 reset      Left or Esc: close'
+      void paint($, JSON.stringify({ columns, rows, name: `${now.name} graphs`, hint, colours, cards }))
 
-    const draw = (graph: Graph | undefined) => {
-      if (graph === undefined) return <Text dimColor>Counting…</Text>
-      if (graph.kind === 'none') return <Text dimColor wrap="truncate-end">{graph.note}</Text>
-      if (graph.kind === 'columns')
-        return (
-          <Box flexDirection="column">
-            {columnsOf(graph.values, inner, ROWS - 1).map(row => (
-              <Text color={accent}>{row}</Text>
-            ))}
-            <Text dimColor>{graph.from + graph.to.padStart(inner - graph.from.length)}</Text>
-          </Box>
-        )
-      const most = graph.most ?? Math.max(...graph.items.map(item => item.value))
-      const labels = Math.min(Math.floor(inner * 0.45), Math.max(...graph.items.map(item => item.label.length)))
-      const texts = Math.max(...graph.items.map(item => item.text.length))
-
-      return (
-        <Box flexDirection="column">
-          {graph.items.map(({ label, value, text }) => (
-            <Text wrap="truncate-end">
-              {fitted(label, labels).padEnd(labels + 1)}
-              {text.padStart(texts)} <Text color={accent}>{barOf(value, most, inner - labels - texts - 2)}</Text>
-            </Text>
-          ))}
-        </Box>
-      )
+      // Another ground than the page of characters has, so that going back to it writes every cell again.
+      return <Box key="picture" width={columns} height={rows} backgroundColor={beside(colours.background)} />
     }
+    if (!isMoving || way !== 'kitty') void paint($, '')
 
-    return page(
-      <Box flexDirection="column">
-        {rows.slice(now.top, now.top + fits).map((ids, at) => (
-          <Box gap={3} height={card}>
-            {ids.map((id, one) => {
-              const graph = now.graphs?.[id]
-              const title = `${(now.top + at) * across + one + 1} ${TITLES[id]}`
-              const note = graph && graph.kind !== 'none' ? graph.note : ''
+    return (
+          <Box key="graphs" flexDirection="column" width={columns} height={rows} backgroundColor={colours.background}>
+            <Box justifyContent="space-between" paddingX={2} height={1}>
+              <Text bold color={colours.text} wrap="truncate-end">
+                {isRoomy ? `${now.name} graphs` : 'Make the window larger to see the graphs.'}
+              </Text>
+              <Text color={colours.text} dimColor wrap="truncate-end">
+                {isRoomy ? '1-9 swap a graph   0 reset   ← close' : '← close'}
+              </Text>
+            </Box>
+            {isRoomy &&
+              cutsOf(rows - 1).map((height, row) => (
+                <Box height={height}>
+                  {cutsOf(columns).map((width, column) => {
+                    const at = row * 3 + column
+                    const id = picks[at] as GraphId
 
-              return (
-                <Box key={`graph:${id}`} flexDirection="column" width={inner}>
-                  <Text wrap="truncate-end">
-                    <Text bold>{title}</Text>
-                    {title.length + note.length + 2 <= inner && <Text dimColor>{note.padStart(inner - title.length)}</Text>}
-                  </Text>
-                  {draw(graph)}
+                    return (
+                      <Client
+                        key={`card:${at}`}
+                        module="./card.tsx"
+                        props={{ place: at + 1, id, graph: now.graphs?.[id] ?? null, colours, width, height }}
+                        width={width}
+                        height={height}
+                      />
+                    )
+                  })}
                 </Box>
-              )
-            })}
+              ))}
           </Box>
-        ))}
-      </Box>,
-      `1-9 swap a graph   0 reset${lastTop > 0 ? '   ↑↓ scroll' : ''}   ← ${now.place === 'docs' ? 'changelog' : 'close'}   Esc close`,
     )
   })
 }
