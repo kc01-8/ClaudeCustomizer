@@ -13,6 +13,10 @@
 
 ---
 
+## 2026-12-27 — MIT licence
+
+- The repo is under the MIT licence (`LICENSE`), the same as docs-system.
+
 ## 2026-12-27 — Living themes, colours that follow your work, notification settings
 
 - **Three living themes:** Sunrise & Sunset (`/look sunrise`) follows the clock, Growing World (`/look world`) grows a forest with

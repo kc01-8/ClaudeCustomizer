@@ -36,6 +36,7 @@ repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Cod
 | `docs-system/` | Bundled copy of the docs plugin (skills + templates) |
 | `CLAUDE.docs-rules.md` | Text appended to the user's global `CLAUDE.md` |
 | `install.py` | Copies, backs up, merges settings |
+| `LICENSE` | MIT, for the whole repo |
 | `README.md`, `screenshots/` | The GitHub page. Crop screenshots so that no paths or usage numbers show |
 | `PROMPT-FOR-FRIEND.md` | Instructions the recipient pastes into Claude Code; ships beside the zip, not in it |
 

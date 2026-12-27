@@ -78,3 +78,5 @@ Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Pres
 
 For agents and contributors: [CLAUDE.md](CLAUDE.md) · [Architecture](DOCS/ARCHITECTURE.md) · [Module map](DOCS/MODULE_MAP.md) ·
 [User manual](DOCS/USER_MANUAL.md) · [Changelog](DOCS/CHANGELOG.md) · [Roadmap](DOCS/ROADMAP.md)
+
+[MIT licence](LICENSE)
