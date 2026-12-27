@@ -1,0 +1,6 @@
+{
+  "name": "project-look",
+  "version": "0.1.0",
+  "description": "Claude colours this terminal tab to suit the project, and can change it as the work changes",
+  "types": "./types/index.d.ts"
+}

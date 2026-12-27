@@ -1,0 +1,1 @@
+{ "name": "inline-images", "version": "0.1.0", "description": "Shows images you send in the chat, drawn in the terminal", "types": "./types/index.d.ts" }

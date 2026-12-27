@@ -1,0 +1,1 @@
+{ "name": "project-panel", "version": "0.1.0", "description": "A side panel with the project's recent changes and roadmap", "types": "./types/index.d.ts" }

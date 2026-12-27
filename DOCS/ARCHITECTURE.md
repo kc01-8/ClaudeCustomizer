@@ -1,0 +1,168 @@
+# ClaudeTerminal — Architecture (Agent Reference)
+
+> **Audience: AI agents / developers who need to work on this codebase without reading every file.**
+> Pair this with [MODULE_MAP.md](MODULE_MAP.md) (per-file API) and [USER_MANUAL.md](USER_MANUAL.md)
+> (domain concepts & end-user behavior). Keep this file current — see [README.md](README.md).
+
+---
+
+## 1. What it is
+
+A Claude Code terminal setup packaged so it can be sent to someone else. This repo is the **source**;
+nothing runs from here. `install.py` copies it into the user's Claude config folder, and Claude Code
+loads the copies from there.
+
+- **Mods:** seven independent Claude Code plugins in TypeScript/TSX, loaded by Claude Code itself. There
+  is no `package.json`, bundler or third-party JS dependency; the only import from outside is `claude-code`.
+- **Helpers:** Python 3 (`render.py` needs Pillow) and bash 4+ (`statusline.sh` uses `mapfile`) with `jq`.
+- **Made on** Linux (Kubuntu, X11, Konsole) with Claude Code 2.1.358.
+- **Entry points:** `install.py`; each mod's `hooks/hooks.json`, which names its `register.ts(x)`.
+
+---
+
+## 2. Layers / structure & the hard rules
+
+```
+repo ──install.py──▶ ~/.claude/skills/<mod>/     (loaded by Claude Code)
+                     ~/.claude/scripts/          (called from settings.json)
+                     ~/.claude/docs-system/      (added by hand as a plugin marketplace)
+                     ~/.claude/settings.json, CLAUDE.md   (merged)
+```
+
+| Dir / file | Responsibility |
+|---|---|
+| `mods/<name>/` | One plugin: `.claude-plugin/plugin.json`, `hooks/`, `tests/`, sometimes `types/` |
+| `scripts/` | Status line, desktop notification hook, promotion dates |
+| `docs-system/` | Bundled copy of the docs plugin (skills + templates) |
+| `CLAUDE.docs-rules.md` | Text appended to the user's global `CLAUDE.md` |
+| `install.py` | Copies, backs up, merges settings |
+| `PROMPT-FOR-FRIEND.md` | Instructions the recipient pastes into Claude Code; ships beside the zip, not in it |
+
+**Mods never import from one another.** Each must work when installed alone. The only links between parts are:
+
+| Link | Contract |
+|---|---|
+| `scripts/statusline.sh` → `hover-help` `segmentsOf` | Parts joined by ` │ `, with the words `ctx `, `5h `, `week ` |
+| `project-look` → `hover-help`, `project-panel` | Published state `project-look`/`shades`; readers fall back when absent |
+| `DOCS/` format → `project-panel` `docs.ts` | See §4 |
+
+Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in sibling files (`explain.ts`,
+`look.ts`, `effect.ts`, `character.ts`, `activity.ts`, `compare.ts`, `docs.ts`, `kind.ts`), where most tests aim.
+
+---
+
+## 3. Key invariants — singletons, shared state, things you import rather than re-create
+
+- **`$.store`** is each mod's persistent storage. Keys: `off` (companion, message-frames, project-look),
+  `still` (project-look effects off), `character:<folder>`, `look:<folder>`, `effect:<folder>`.
+  `<folder>` is `CLAUDE_PROJECT_DIR`, falling back to the session's cwd, because cwd moves with `cd`.
+- **`atom` state** is what redraws the UI: `companion` `scene` and `character`, `project-look` `shades`,
+  `project-panel` `board`. The board carries `shape: 'board-3'`.
+- **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
+  `upgraded()` converts effects stored in the first version's format; keep it.
+- **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`),
+  `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
+
+---
+
+## 4. Conventions
+
+- **Every hook that does not own its event returns `next(e)`**, or other mods and Claude Code itself lose it.
+- **Subagents are ignored** by turn and tool tracking: check `e.agentId === undefined`.
+- **Validators return a sentence, or `undefined` when fine.** The sentence goes to Claude as a tool `deny`,
+  so it must say how to fix the problem.
+- **Glyphs must be one cell wide and never emoji.** Two separate `GLYPH` patterns enforce it, in
+  `companion/hooks/character.ts` and `project-look/hooks/effect.ts` (the latter also allows ❅ ❆).
+- **Colours are `#rrggbb`.** Looks must pass the contrast limits in `look.ts`.
+- **Animation pauses** when the window is unfocused or reduced motion is on.
+- **Python helpers run as `python3 -I`** with data on stdin or argv, never through a shell.
+- **Roadmap rows** are `| title | status | owner | notes |`; status must *start* with 🔲, 🚧, 🟡 or ✅.
+  A 🚧/🟡 status containing "verify", "to check" or "check/test … in game" lands under "Ready for you to check".
+- **Changelog headings** are `## ` followed by a digit, `v` or `[`; other headings are not shown in the panel.
+
+---
+
+## 5. Data flow
+
+- **Install:** `install.py` reads `settings.json` first (bad JSON stops it before any change), then copies
+  folders and scripts, merges `statusLine`, `hooks.Stop`, `hooks.Notification` and `tui`, then appends the docs rules.
+- **Status line:** Claude Code JSON on stdin → `statusline.sh` (`jq`, `git`, `usage-promos.json`) → one ANSI
+  row → `hover-help` strips colours, splits with `segmentsOf`, redraws with explanations.
+- **Look:** Claude calls `set_look` → `problemWith` → `codesFor` → `tty.py` writes OSC codes to the terminal →
+  saved in the store → `shades` published. `session.end` sends `RESET`.
+- **Effect:** `set_effect` → `problemWithEffect` → `motes.tsx` draws `motesAt(tick)` in the `Underlay`, 5 fps.
+- **Companion:** turn and tool events → `activityOf` → `scene` atom → `body.tsx` beside the prompt, 3 fps.
+- **Panel:** `session.start` → `findProject` → `changesOf` + `roadmapOf` → `board`; file times polled every 3 s.
+- **Docs keeper:** `turn.start` snapshots each project with `state.py`; `classic.Stop` compares with
+  `undocumented` and blocks once per turn if code changed and no doc did.
+- **Images:** `prompt.submit` reads the bytes → `render.py` → `session.append` adds a `picture` row.
+
+---
+
+## 6. Storage & external services
+
+No network calls anywhere in the setup. On the installed machine:
+
+| Where | What |
+|---|---|
+| `~/.claude/backups/claude-terminal-<time>/` | What the installer replaced. Not cleaned up |
+| `CLAUDE_PLUGIN_DATA/images/` (inline-images) | Full-size copies of pasted images, mode 0600; those over 14 days old go when the next image is drawn |
+| Each mod's `$.store` | On/off switches, looks, effects, characters |
+
+`CLAUDE_CONFIG_DIR` replaces `~/.claude` in `install.py`. In this repo, `claude-terminal.zip` is gitignored
+and can be rebuilt (§8).
+
+---
+
+## 7. Known quirks
+
+- **`docs-system/` is a copy.** The original is a separate repo (on the author's machine, `docs-system` beside
+  this folder). Change it there and copy it here. The two matched on 2026-12-26.
+- **The installer always copies `docs-system/`**, even for someone who already has the plugin elsewhere.
+- **Updated docs rules do not reach existing users:** `install.py` skips `CLAUDE.docs-rules.md` when its first
+  line is already in their `CLAUDE.md`.
+- **Reinstalling replaces each mod folder whole**, so edits to installed copies survive only in the backup.
+- **`tui` is always set to `fullscreen`.** The panel, companion, effects and hover cards need it.
+- **docs-keeper needs a git repo with at least one commit;** without a HEAD it stays silent. It ignores `.md`
+  files, and any one `DOCS` edit in the turn satisfies it for all code changes in that project.
+- **`tty.py` is Linux only** (`/proc`, `/dev/pts`). Looks were only tested in Konsole.
+- **`notify.sh` detects focus only with `WINDOWID` and `xprop`** (X11). Without them it notifies every time.
+- **`statusline.sh` uses GNU `date -d`**, and `inline-images` opens files with `xdg-open`; neither suits macOS.
+- **`python3 -I` hides per-user packages**, so Pillow from `pip install --user` is not found. Use the system package.
+- **The `2x` promotion ends 2027-01-04 00:00 UTC** and then vanishes from the row. `hover-help` describes any
+  promotion as "usage counts half as much", so a different kind of offer needs new words there.
+- **hover-help replaces the `StatusLine` drawing** without calling `next(e)`, hiding what mods beneath it draw.
+  `claude plugin test` prints advice about this.
+- **Duplicated on purpose or by drift:** `shadesNow` (hover-help, project-panel), the "ends in a question"
+  pattern (companion, message-frames), the `#0b1220` card ground (hover-help, message-frames, project-panel).
+  Change them together.
+
+---
+
+## 8. Build / run / test
+
+No build step. All commands run from the repo root.
+
+```bash
+# Check and test every mod (26 tests on 2026-12-26)
+for m in mods/*; do claude plugin validate "$m" && claude plugin test "$m" || echo "FAILED $m"; done
+
+# Script syntax
+bash -n scripts/statusline.sh && bash -n scripts/notify.sh
+
+# Status line: must print one row
+echo '{"cwd":"/tmp","model":{"display_name":"Opus"},"context_window":{"used_percentage":42}}' | bash scripts/statusline.sh
+
+# Try the installer without touching ~/.claude
+CLAUDE_CONFIG_DIR="$(mktemp -d)" python3 install.py
+
+# Install for real (backs up first; --replace-statusline to replace an existing status line)
+python3 install.py
+
+# Rebuild the zip from the last commit
+git archive --format=zip --prefix=claude-terminal/ -o claude-terminal.zip HEAD \
+  install.py CLAUDE.docs-rules.md docs-system mods scripts
+```
+
+`validate` warns about missing README, licence and the hooks module; those warnings are expected. There are no
+automated tests for `scripts/`, `install.py` or the Python helpers.

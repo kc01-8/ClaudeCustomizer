@@ -1,0 +1,4 @@
+# Built for sharing; the source is this repo
+/claude-terminal.zip
+__pycache__/
+.claude/settings.local.json
