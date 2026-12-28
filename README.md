@@ -96,6 +96,16 @@ In Claude Code, `/plugin install <name> --marketplace kc01-8/ClaudeCustomizer`:
 Scenes, graphs, the companion and hover help need fullscreen mode: type `/tui fullscreen` once. Use this or the full installer, not both.
 The status line, notifications and docs-system come only with the full installer.
 
+**To update,** remove and install again in a shell, then restart Claude Code (`claude plugin update` does not work with this repo):
+
+```bash
+claude plugin marketplace remove claude-customizer
+claude plugin install project-look --marketplace kc01-8/ClaudeCustomizer
+```
+
+Removing takes out every mod you installed from here, so install the others again too. With the full installer: `git pull`, then
+`python3 install.py`.
+
 ## Details
 
 - **Needs:** `git`, `jq`, `bash` 4+, `python3` with Pillow, and `notify-send` and `xprop` for notifications. Made on Linux with Claude Code 2.1.358.
