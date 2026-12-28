@@ -1,0 +1,39 @@
+{
+  "name": "claude-customizer",
+  "owner": {
+    "name": "kc01-8"
+  },
+  "description": "Themes, live graphs and a little animated companion for Claude Code",
+  "plugins": [
+    {
+      "name": "project-look",
+      "source": "./mods/project-look",
+      "description": "27 terminal themes with animated scenes that react to your commits, pushes and tests. Open with /look"
+    },
+    {
+      "name": "project-panel",
+      "source": "./mods/project-panel",
+      "description": "A side panel with the roadmap and recent changes, and a full page of nine live graphs of your project"
+    },
+    {
+      "name": "companion",
+      "source": "./mods/companion",
+      "description": "A small animated Claude beside the prompt that acts out what is happening"
+    },
+    {
+      "name": "message-frames",
+      "source": "./mods/message-frames",
+      "description": "Frames your messages, Claude's answers and errors, so they are easy to tell apart"
+    },
+    {
+      "name": "hover-help",
+      "source": "./mods/hover-help",
+      "description": "Hover over tool calls to see what they are"
+    },
+    {
+      "name": "inline-images",
+      "source": "./mods/inline-images",
+      "description": "Shows images you send in the chat, drawn in the terminal"
+    }
+  ]
+}

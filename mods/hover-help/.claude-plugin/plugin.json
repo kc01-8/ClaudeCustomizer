@@ -1,1 +1,10 @@
-{ "name": "hover-help", "version": "0.1.0", "description": "Hover over tool calls and the status line to see what they are" }
+{
+  "name": "hover-help",
+  "version": "1.0.0",
+  "description": "Hover over tool calls to see what they are",
+  "author": {
+    "name": "kc01-8"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/kc01-8/ClaudeCustomizer"
+}

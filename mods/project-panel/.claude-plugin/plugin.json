@@ -1,1 +1,11 @@
-{ "name": "project-panel", "version": "0.1.0", "description": "A side panel with the project's recent changes and roadmap", "types": "./types/index.d.ts" }
+{
+  "name": "project-panel",
+  "version": "1.0.0",
+  "description": "A side panel with the roadmap and recent changes, and a full page of nine live graphs of your project",
+  "author": {
+    "name": "kc01-8"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/kc01-8/ClaudeCustomizer",
+  "types": "./types/index.d.ts"
+}

@@ -1,1 +1,11 @@
-{ "name": "companion", "version": "0.1.0", "description": "A small animated Claude beside the prompt that acts out what is happening", "types": "./types/index.d.ts" }
+{
+  "name": "companion",
+  "version": "1.0.0",
+  "description": "A small animated Claude beside the prompt that acts out what is happening",
+  "author": {
+    "name": "kc01-8"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/kc01-8/ClaudeCustomizer",
+  "types": "./types/index.d.ts"
+}

@@ -1,1 +1,10 @@
-{ "name": "docs-keeper", "version": "0.1.0", "description": "In projects that use docs-system, reminds Claude to update DOCS when code changed and the docs did not" }
+{
+  "name": "docs-keeper",
+  "version": "1.0.0",
+  "description": "In projects that use docs-system, reminds Claude to update DOCS when code changed and the docs did not",
+  "author": {
+    "name": "kc01-8"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/kc01-8/ClaudeCustomizer"
+}

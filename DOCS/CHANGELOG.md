@@ -13,6 +13,11 @@
 
 ---
 
+## 2026-12-27 — 1.0.0: install from inside Claude Code
+
+- `/plugin install project-look --marketplace kc01-8/ClaudeCustomizer` installs just the themes; five other mods install the same way.
+- All mods are version 1.0.0.
+
 ## 2026-12-27 — Working glow without broken lines
 
 - The glow is now an even tint of the whole window. The lines at the left and right were cut up by messages and the side panel.
