@@ -1,6 +1,6 @@
 {
   "name": "inline-images",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shows images you send in the chat, drawn in the terminal",
   "author": {
     "name": "kc01-8",

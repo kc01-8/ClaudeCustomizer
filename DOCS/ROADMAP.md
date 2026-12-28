@@ -19,9 +19,8 @@ starting, claim what you take, and don't duplicate.
 ## Installer & sharing
 | Item | Status | Owner | Notes |
 |------|--------|-------|-------|
-| Skip the bundled docs-system when the user already has the plugin | 🔲 | — | `install.py` always copies it to `~/.claude/docs-system` |
-| Update docs rules on reinstall | 🔲 | — | `install.py` skips them if the first line is already in `CLAUDE.md` |
 | Install from inside Claude Code, repo description and topics, 1.0.0 release | 🚧 built, to check | kc / main | `.claude-plugin/marketplace.json` |
+| Try the one-line install as a new user, demo video, 1.0.1 release | 🚧 built, to check | kc / main | Clean setup without Pillow; video in the README |
 | macOS support | 🧊 | — | `date -d`, `/proc`, `notify-send`, `xprop`, `xdg-open`; see ARCHITECTURE §7 |
 
 ## Mods & scripts
@@ -50,4 +49,3 @@ starting, claim what you take, and don't duplicate.
 ## Infra / dev
 | Item | Status | Owner | Notes |
 |------|--------|-------|-------|
-| Tests for `install.py`, `scripts/` and the Python helpers | 🔲 | — | Only the TypeScript has tests now |

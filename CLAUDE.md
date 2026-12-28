@@ -27,6 +27,7 @@ All real documentation lives in **`DOCS/`** — keep it current as you work.
 # Check and test every mod
 for m in mods/*; do claude plugin validate "$m" && claude plugin test "$m" || echo "FAILED $m"; done
 bash -n scripts/statusline.sh && bash -n scripts/notify.sh
+python3 -m unittest discover tests   # installer, status line, Python helpers
 # Status line: must print one row
 echo '{"cwd":"/tmp","model":{"display_name":"Opus"},"context_window":{"used_percentage":42}}' | bash scripts/statusline.sh
 # Try the installer without touching ~/.claude

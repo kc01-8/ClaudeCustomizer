@@ -70,6 +70,7 @@ let isWorking = false
 // The ground as last printed, tinted or not.
 let lit = ''
 let timer: { cancel: () => void } | undefined
+let flyer: { cancel: () => void } | undefined
 const CHECK_EVERY = 20_000
 const LIGHT_STEP = 5 * 60_000
 
@@ -78,38 +79,39 @@ let canFly = false
 let wanted: 'front' | 'back' | undefined
 let flown: typeof wanted
 let cat: Child | undefined
-let flying: Promise<void> = Promise.resolve()
-const fly = ($: EngineInterface, where: typeof wanted) => {
-  if (where === wanted) return flying
-  wanted = where
-  flying = flying
-    .then(async () => {
-      if (wanted === flown) return
-      const next = wanted
-      if (next && !cat) {
-        const env = await $.process.hookEnv()
-        cat = (await $.process.open({ argv: ['python3', '-I', `${$.plugin.root}/hooks/nyan.py`, 'fly'], env })).token
-        await $.process.send({ token: cat, text: `${JSON.stringify({ cat: CAT, star: STAR })}\n` })
-      }
-      if (cat && next) await $.process.send({ token: cat, text: `${next}\n` })
-      else if (cat) {
-        const token = cat
-        cat = undefined
-        // It takes its pictures away and ends by itself.
-        await $.process.end({ token })
-        while (!('exit' in (await $.process.read({ token })))) continue
-      }
-      flown = next
-    })
-    .catch(error => {
+let flying: Promise<void> | undefined
+// Called by a timer: what a drawing starts is aborted when the drawing is done again.
+const fly = ($: EngineInterface) => {
+  if (wanted === flown) return
+  flying ??= (async () => {
+    const next = wanted
+    if (next && !cat) {
+      const env = await $.process.hookEnv()
+      cat = (await $.process.open({ argv: ['python3', '-I', `${$.plugin.root}/hooks/nyan.py`, 'fly'], env })).token
+      await $.process.send({ token: cat, text: `${JSON.stringify({ cat: CAT, star: STAR })}\n` })
+    }
+    if (cat && next) await $.process.send({ token: cat, text: `${next}\n` })
+    else if (cat) {
+      const token = cat
+      cat = undefined
+      // It takes its pictures away and ends by itself.
+      await $.process.end({ token })
+      while (!('exit' in (await $.process.read({ token })))) continue
+    }
+    flown = next
+  })()
+    .catch(async error => {
       // Characters will do.
+      const token = cat
       canFly = false
       cat = flown = wanted = undefined
       $.ui.log(String(error), { to: 'debug' })
       $.ui.invalidate('ui.render')
+      if (token) await $.process.end({ token }).catch(() => undefined)
     })
-
-  return flying
+    .finally(() => {
+      flying = undefined
+    })
 }
 
 const wornIn = async ($: EngineInterface) => currentOf((await $.store.get(`look:${cwd}`)) as Look | undefined)
@@ -259,6 +261,11 @@ const leavePicker = async ($: EngineInterface) => {
   if (!isSame(now.kept, now.shown)) await show($, now.kept)
   else await paint($)
 }
+
+// Rows of the theme list outside fullscreen mode.
+const SHORT = 8
+const NEEDS_FULLSCREEN = 'Moving scenes need fullscreen mode: type /tui fullscreen.'
+const sceneHint = (look: Look, isFullscreen: boolean | undefined) => (look.scene && isFullscreen === false && !isStill ? ` ${NEEDS_FULLSCREEN}` : '')
 
 const openPicker = async ($: EngineInterface) => {
   if ((await read($, picker)) === null) {
@@ -463,6 +470,8 @@ export const register: Register = on => {
       $.ui.invalidate('ui.render')
       timer?.cancel()
       timer = $.clock.every(CHECK_EVERY, () => check($))
+      flyer?.cancel()
+      flyer = $.clock.every(200, () => fly($))
       void check($)
     }
 
@@ -575,7 +584,7 @@ export const register: Register = on => {
     if (canFly && e.surface === 'terminal') {
       const isCat = shown !== undefined && shown === SCENES.nyan
       // In front of the graphs page; under the words of the conversation.
-      void fly($, isCat ? (page?.value ? 'front' : 'back') : undefined)
+      wanted = isCat ? (page?.value ? 'front' : 'back') : undefined
       isFlying = isCat
     }
     const drawn = isFlying ? undefined : shown
@@ -607,7 +616,7 @@ export const register: Register = on => {
     if (asked === '') {
       await openPicker($)
 
-      return { text: 'Theme picker opened.' }
+      return { text: `Theme picker opened.${e.presentation?.isFullscreen === false ? ` ${NEEDS_FULLSCREEN}` : ''}` }
     }
     if (asked === 'next' || asked === 'prev') {
       const worn = await wornIn($)
@@ -615,7 +624,7 @@ export const register: Register = on => {
       if (look === undefined) return { text: 'There are no themes.' }
       await wear($, look)
 
-      return { text: `${look.name} is on, and remembered for this folder.` }
+      return { text: `${look.name} is on, and remembered for this folder.${sceneHint(look, e.presentation?.isFullscreen)}` }
     }
     if (asked === 'effects off' || asked === 'effects on') {
       const isOn = asked === 'effects on'
@@ -631,6 +640,7 @@ export const register: Register = on => {
     }
     if (asked === 'fireworks') {
       if (isStill || (await $.store.get('off')) === true) return { text: 'Effects are off. /look effects on turns them back on.' }
+      if (e.presentation?.isFullscreen === false) return { text: NEEDS_FULLSCREEN }
       play($, 'fireworks')
 
       return { text: 'Fireworks!' }
@@ -686,7 +696,7 @@ export const register: Register = on => {
     if (theme !== undefined) {
       await wear($, theme)
 
-      return { text: `The ${theme.name} theme is on, and remembered for this folder.` }
+      return { text: `The ${theme.name} theme is on, and remembered for this folder.${sceneHint(theme, e.presentation?.isFullscreen)}` }
     }
     if (asked === 'themes') {
       const yours = saved.length > 0 ? ` Saved by you: ${saved.map(look => look.name).join(', ')}.` : ''
@@ -738,23 +748,32 @@ export const register: Register = on => {
         </Box>
       )
 
+    const choices = choicesOf(own, saved)
+    // Outside fullscreen mode the pane is short, and the arrow keys would scroll a longer list instead of moving through it.
+    const isShort = e.viewport?.isFullscreen === false
+    const at = choices.findIndex(one => isSame(one.look, shown)) + 1
+    const first = isShort ? Math.max(0, Math.min(at - 3, choices.length + 1 - SHORT)) : 0
+    const listed = isShort ? choices.slice(Math.max(0, first - 1), first + SHORT - 1) : choices
+
     return (
       <Box flexDirection="column" {...backing}>
-        <Text dimColor wrap="wrap">↑↓ preview   Enter choose   Esc close</Text>
-        <Box marginTop={1} flexDirection="column">
-          <Button
-            key="try:none"
-            plain
-            label="No theme"
-            {...(shown === null ? { autoFocus: true as const } : {})}
-            onPress={() => wearNone($)}
-          >
-            <Box>
-              <Text wrap="truncate-end">{kept === null ? '✓ ' : '  '}No theme</Text>
-            </Box>
-          </Button>
-          {choicesOf(own, saved).flatMap(({ key, look }, at, all) => [
-            ...(PARTS[key] || (at >= Object.keys(THEMES).length && all[at - 1]?.key === Object.keys(THEMES).at(-1))
+        <Text dimColor wrap="wrap">↑↓ preview   Enter choose   Esc close{isShort ? `   ${at} of ${choices.length}` : ''}</Text>
+        <Box {...(isShort ? {} : { marginTop: 1 })} flexDirection="column">
+          {first === 0 && (
+            <Button
+              key="try:none"
+              plain
+              label="No theme"
+              {...(shown === null ? { autoFocus: true as const } : {})}
+              onPress={() => wearNone($)}
+            >
+              <Box>
+                <Text wrap="truncate-end">{kept === null ? '✓ ' : '  '}No theme</Text>
+              </Box>
+            </Button>
+          )}
+          {listed.flatMap(({ key, look }, at, all) => [
+            ...(!isShort && (PARTS[key] || (at >= Object.keys(THEMES).length && all[at - 1]?.key === Object.keys(THEMES).at(-1)))
               ? [<Text dimColor>{PARTS[key] ?? 'Yours'}</Text>]
               : []),
             <Button

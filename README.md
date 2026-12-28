@@ -6,10 +6,14 @@ Themes, live graphs and a little animated companion for [Claude Code](https://cl
 
 ![Nyan Cat flying over the graphs page](screenshots/nyan.gif)
 
-**Just the themes:** type this in Claude Code, then `/look` to pick one.
+**[Watch the 27-second demo](https://github.com/kc01-8/ClaudeCustomizer/releases/download/v1.0.1/claude-customizer-demo.mp4)**
+
+**Just the themes:** type these in Claude Code. The second turns on fullscreen mode, which the moving scenes need.
 
 ```
 /plugin install project-look --marketplace kc01-8/ClaudeCustomizer
+/tui fullscreen
+/look
 ```
 
 The graphs, companion and others [install the same way](#one-at-a-time). **Or get everything**, status line and notifications included:
@@ -89,13 +93,13 @@ In Claude Code, `/plugin install <name> --marketplace kc01-8/ClaudeCustomizer`:
 | `hover-help` | Hover help |
 | `inline-images` | Pictures in the chat |
 
-Scenes, the panel, the companion and hover help need fullscreen mode: type `/tui fullscreen`. Use this or the full installer, not both.
+Scenes, graphs, the companion and hover help need fullscreen mode: type `/tui fullscreen` once. Use this or the full installer, not both.
 The status line, notifications and docs-system come only with the full installer.
 
 ## Details
 
 - **Needs:** `git`, `jq`, `bash` 4+, `python3` with Pillow, and `notify-send` and `xprop` for notifications. Made on Linux with Claude Code 2.1.358.
-- **Full installer:** adds docs-system's rules to your global `CLAUDE.md`, turns on fullscreen mode, merges your settings, saves whatever it replaces in `~/.claude/backups/` and keeps a status line you already have
+- **Full installer:** adds docs-system (unless you have it) and its rules to your global `CLAUDE.md`, turns on fullscreen mode, merges your settings, saves whatever it replaces in `~/.claude/backups/` and keeps a status line you already have
   (`--replace-statusline` replaces it).
 - **Undo:** copy the files back from `~/.claude/backups/` and delete the added mods from `~/.claude/skills/`.
 - **Graphs page:** `1` to `9` swap a chart, `0` brings the defaults back, **←** or Esc closes. The project panel, and the roadmap and changelog

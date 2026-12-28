@@ -1,6 +1,6 @@
 {
   "name": "message-frames",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Frames your messages, Claude's answers and errors, so they are easy to tell apart",
   "author": {
     "name": "kc01-8",

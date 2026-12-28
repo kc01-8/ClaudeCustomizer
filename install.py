@@ -24,7 +24,23 @@ settings = json.loads(settings_file.read_text()) if settings_file.exists() else 
 home.mkdir(parents=True, exist_ok=True)
 
 folders = [(mod, home / "skills" / mod.name) for mod in sorted((here / "mods").iterdir())]
-folders.append((here / "docs-system", home / "docs-system"))
+
+
+def has_docs_system():
+    """Whether the docs-system plugin is installed from somewhere other than the copy this script puts down."""
+    try:
+        installed = json.loads((home / "plugins/installed_plugins.json").read_text())["plugins"]
+        known = json.loads((home / "plugins/known_marketplaces.json").read_text())
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    names = [name.split("@", 1)[1] for name in installed if name.startswith("docs-system@")]
+    return any(str(home / "docs-system") not in json.dumps(known.get(name, {})) for name in names)
+
+
+if has_docs_system():
+    print("SKIPPED docs-system: you already have the plugin")
+else:
+    folders.append((here / "docs-system", home / "docs-system"))
 for source, to in folders:
     keep(to)
     if to.exists():
@@ -53,10 +69,23 @@ for event in ("Stop", "Notification"):
 settings["tui"] = "fullscreen"
 settings_file.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n")
 
-rules = (here / "CLAUDE.docs-rules.md").read_text()
+# The rules stand between two marks, so that a later install can replace them and nothing else.
+START, END = "<!-- claude-customizer: docs rules -->", "<!-- claude-customizer: end -->"
+rules = (here / "CLAUDE.docs-rules.md").read_text().strip()
+block = f"{START}\n{rules}\n{END}"
 memory = home / "CLAUDE.md"
 old = memory.read_text() if memory.exists() else ""
-if rules.splitlines()[0] not in old:
+if START in old and END in old.split(START, 1)[1]:
+    before, rest = old.split(START, 1)
+    new = before + block + rest.split(END, 1)[1]
+elif rules in old:
+    new = old.replace(rules, block, 1)
+elif rules.splitlines()[0] in old:
+    new = old
+    print("KEPT the docs-system rules in CLAUDE.md as you changed them; the current ones are in CLAUDE.docs-rules.md")
+else:
+    new = (old.rstrip() + "\n\n" if old.strip() else "") + block + "\n"
+if new != old:
     keep(memory)
-    memory.write_text(old.rstrip() + "\n\n" + rules if old.strip() else rules)
+    memory.write_text(new)
 print("settings merged; backups, if any, in", backup)

@@ -1,6 +1,6 @@
 {
   "name": "project-panel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A side panel with the roadmap and recent changes, and a full page of nine live graphs of your project",
   "author": {
     "name": "kc01-8",

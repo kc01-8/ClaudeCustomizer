@@ -179,11 +179,14 @@ and can be rebuilt (§8).
   change only when `version` in that mod's `plugin.json` goes up: raise it with each release.
 - **`docs-system/` is a copy.** The original is a separate repo (on the author's machine, `docs-system` beside
   this folder). Change it there and copy it here. The two matched on 2026-12-27 (1.2.1).
-- **The installer always copies `docs-system/`**, even for someone who already has the plugin elsewhere.
-- **Updated docs rules do not reach existing users:** `install.py` skips `CLAUDE.docs-rules.md` when its first
-  line is already in their `CLAUDE.md`.
+- **The installer skips `docs-system/`** when that plugin is installed from anywhere but `~/.claude/docs-system`.
+- **Docs rules sit between two `claude-customizer` comments** in the user's `CLAUDE.md`; a reinstall replaces what is between them. Rules
+  without the comments that differ from ours were changed by the user and stay.
 - **Reinstalling replaces each mod folder whole**, so edits to installed copies survive only in the backup.
-- **`tui` is always set to `fullscreen`.** The panel, companion, effects and hover cards need it.
+- **`install.py` always sets `tui` to `fullscreen`;** a marketplace install does not. Outside it there is no underlay and no docked pane, so
+  `/look` shows a short list and says so, and the graphs page declines (`isPlain`, from `viewport.isFullscreen`).
+- **A process started while drawing is aborted when the drawing is done again.** So `ui.render` hooks only record what should show, and a
+  timer acts on it: `fly` in project-look, `keepInView` in project-panel.
 - **docs-keeper needs a git repo with at least one commit;** without a HEAD it stays silent. It ignores `.md`
   files, and any one `DOCS` edit in the turn satisfies it for all code changes in that project.
 - **Pictures were tested** in Konsole (all three ways) and xterm (sixel), not in the other terminals; `way` in `picture.py` lists them.
@@ -212,7 +215,10 @@ and can be rebuilt (§8).
 No build step. All commands run from the repo root.
 
 ```bash
-# Check and test every mod (44 tests on 2026-12-27)
+# Installer, status line and Python helpers
+python3 -m unittest discover tests
+
+# Check and test every mod
 for m in mods/*; do claude plugin validate "$m" && claude plugin test "$m" || echo "FAILED $m"; done
 
 # Script syntax

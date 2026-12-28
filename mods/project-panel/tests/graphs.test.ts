@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { Canvas, cardOf, cutsOf, PLAIN, scaleOf } from '../hooks/charts'
-import {
+import { filled,
   commitsFrom, DEFAULTS, diskGraphs, filesFrom, GRAPHS, graphsOf, named, picksFrom, sizeText, swapped,
 } from '../hooks/graphs'
 
@@ -98,4 +98,14 @@ test('disk sizes are readable, an unfinished count says so, and the rest is Othe
   expect(graphs.space.note).toBe('6.0K so far')
   expect(graphs.space.items.at(-1).label).toBe('Other')
   expect(graphs.counts.items[0].label).toBe('b')
+})
+
+test('a chart with nothing to show gives its place to one that has', () => {
+  const nothing = { kind: 'none', note: '' } as const
+  const picks = filled(DEFAULTS.docs, { modules: nothing, folders: nothing })
+  expect(picks).toHaveLength(9)
+  expect(new Set(picks).size).toBe(9)
+  expect(picks).not.toContain('modules')
+  expect(picks).not.toContain('folders')
+  expect(filled(DEFAULTS.docs, {})).toEqual(DEFAULTS.docs)
 })

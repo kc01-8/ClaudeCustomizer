@@ -103,6 +103,13 @@ export const swapped = (picks: GraphId[], at: number, isEmpty: (id: GraphId) => 
 }
 
 // `git grep -c` lines: path:count.
+// The same nine, with others in place of those that have nothing to show.
+export const filled = (picks: GraphId[], graphs: Partial<Record<GraphId, Graph>>): GraphId[] => {
+  const isEmpty = (id: GraphId) => graphs[id]?.kind === 'none'
+
+  return picks.reduce((now, id, at) => (isEmpty(id) ? swapped(now, at, isEmpty) : now), picks)
+}
+
 export const filesFrom = (output: string) =>
   output.split('\n').flatMap(line => {
     const at = line.lastIndexOf(':')

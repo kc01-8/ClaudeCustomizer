@@ -14,6 +14,9 @@ register module). `$` is Claude Code's `EngineInterface`.
 - Flag: `--replace-statusline`.
 
 ### .claude-plugin/marketplace.json — the six mods that `/plugin install <mod> --marketplace kc01-8/ClaudeCustomizer` offers
+- `has_docs_system()` — whether that plugin comes from somewhere else, so ours is not needed.
+
+### tests/test_setup.py — unittest for the installer, status line, `pulse.py` and `nyan.py`
 ### CLAUDE.docs-rules.md — rules text appended to the user's global `CLAUDE.md`
 ### PROMPT-FOR-FRIEND.md — install instructions for the recipient to paste into Claude Code
 
@@ -132,7 +135,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - `roadmapOf(markdown) -> {doing, check, todo, done}` — sorted P1, P2, rest.
 ### hooks/graphs.ts — pure; facts in, graphs out
 - `TITLES`, `GRAPHS`, `type GraphId` — all 24 graphs. `DEFAULTS[place]` — the nine each kind of folder starts with. `DISK` — those from `walk.py`.
-- `picksFrom(stored, place)`, `swapped(picks, at, isEmpty)`; `filesFrom`, `commitsFrom` — parse git output.
+- `picksFrom(stored, place)`, `filled(picks, graphs)` (others in place of empty charts), `swapped(picks, at, isEmpty)`; `filesFrom`, `commitsFrom` — parse git output.
 - `graphsOf(facts)`, `diskGraphs(walk)` -> graphs by id; `named(items)`, `sizeText(bytes)`; `FORMS` — each graph's chart form and hue.
 ### hooks/charts.ts — pure; numbers in, coloured cells out
 - `cardOf(place, id, graph, colours, width, height) -> Canvas` — one framed graph; `cutsOf(all)` — thirds of a size.

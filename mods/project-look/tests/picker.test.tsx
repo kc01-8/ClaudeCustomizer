@@ -148,3 +148,20 @@ test('graph styles go round, count as a change, and an older copy of a theme bec
   expect(currentOf({ ...old, background: '#101010' }).red).toBe('#ff7359')
   expect(currentOf(undefined)).toBeUndefined()
 })
+
+test('outside fullscreen mode the list is short, follows the choice, and says what is missing', async ($, on) => {
+  const { look } = await begin($, on)
+  const plain = { presentation: { isFullscreen: false, columns: 100 } }
+  expect((await $.command.run({ command: 'look', args: 'nyan', ...plain } as never) as any).text).toContain('/tui fullscreen')
+  expect((await look('nyan')).text).not.toContain('/tui fullscreen')
+  await $.command.run({ command: 'look', args: '', ...plain } as never)
+  const ui = await $.ui.mount({ ...PANE, viewport: { columns: 100, rows: 40, isFullscreen: false } } as never) as any
+  const has = async (key: string) => (await ui.find({ key: `try:${key}` })) !== undefined
+  const count = async () => (await Promise.all(['none', ...Object.keys(THEMES)].map(has))).filter(Boolean).length
+  expect(await count()).toBe(8)
+  expect(await has('nyan')).toBe(true)
+  await point($, 'try:vaporwave')
+  expect(await has('matrix')).toBe(true)
+  expect(await count()).toBe(8)
+  await ui.unmount()
+})

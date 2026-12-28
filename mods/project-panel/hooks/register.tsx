@@ -6,7 +6,7 @@ import type { Graph, Item, Place } from '../types'
 import { cutsOf, LEAST, PLAIN, PLAIN_STYLE } from './charts'
 import type { Colours, Style } from './charts'
 import { changesOf, roadmapOf } from './docs'
-import { commitsFrom, DEFAULTS, DISK, diskGraphs, filesFrom, FORMS, graphsOf, picksFrom, swapped, TITLES } from './graphs'
+import { commitsFrom, DEFAULTS, DISK, diskGraphs, filesFrom, FORMS, graphsOf, picksFrom, swapped, filled, TITLES } from './graphs'
 import type { GraphId, Walk } from './graphs'
 
 const PANE = 'project-panel'
@@ -177,6 +177,9 @@ const countGraphs = async ($: EngineInterface) => {
 
 // Whether the graphs page is up, for the key hooks, which have no time to ask.
 let isUp = false
+// The page cannot fill the window outside fullscreen mode. Known once a row has been drawn.
+let isPlain = false
+const NEEDS_FULLSCREEN = 'The graphs need fullscreen mode: type /tui fullscreen.'
 let hidPanel = false
 // The row of the conversation that holds the page: a new one at its end each time, as an old one is far up by then.
 let row = ''
@@ -244,6 +247,9 @@ const showRow = async ($: EngineInterface) => {
 
 // Moves the page to the end again when what Claude wrote has pushed it up.
 const keepInView = async ($: EngineInterface) => {
+  if (isPlain && isUp) await closeGraphs($)
+  // What a drawing starts is aborted when the drawing is done again.
+  if (painted !== wanted) painting = painting.then(() => paintNow($)).catch(error => $.ui.log(String(error), { to: 'debug' }))
   if (isMoving && !isWorking && (await $.clock.now()) - answeredAt > 3000) {
     isMoving = false
     if (isUp) $.ui.invalidate('ui.render')
@@ -256,13 +262,17 @@ const keepInView = async ($: EngineInterface) => {
 const openGraphs = async ($: EngineInterface) => {
   const folder = here()
   const place = await placeOf($)
-  const picks = picksFrom(await $.store.get(`graphs:${folder}`), place)
+  const stored = await $.store.get(`graphs:${folder}`)
+  const picks = picksFrom(stored, place)
   await update($, full, () => ({ place, name: folder.slice(folder.lastIndexOf('/') + 1) || '/', picks, graphs: null }))
   if ((await $.ui.panes()).some(pane => pane.id === PANE)) {
     hidPanel = true
     await $.ui.close({ id: PANE })
   }
   await countGraphs($)
+  // A project may lack what one of the first nine is drawn from. Those the person picked stay.
+  if (stored === undefined || stored === null) await update($, full, now => now && { ...now, picks: filled(now.picks as GraphId[], now.graphs ?? {}) as GraphId[] })
+  await countDisk($, folder)
 }
 
 const closeGraphs = async ($: EngineInterface) => {
@@ -334,7 +344,8 @@ export const register: Register = on => {
     return ran
   })
 
-  on('command.run', { command: 'graphs' }, async $ => {
+  on('command.run', { command: 'graphs' }, async ($, e) => {
+    if (e.presentation?.isFullscreen === false) return { text: NEEDS_FULLSCREEN }
     if (isUp) return { text: 'The graphs are already open.' }
     // After the command's own lines, which would push the page up.
     inBackground($, openGraphs($).then(() => showRow($)))
@@ -354,7 +365,7 @@ export const register: Register = on => {
   // Right arrow at the empty prompt opens the graphs, as left arrow opens the agents. A key waits 50 ms at most for this
   // hook, so nothing but the prompt is awaited.
   on('ui.key', { component: 'Prompt', key: 'right' }, async ($, e, next) => {
-    if (e.ctrl || e.shift || e.meta || started === '' || isUp || (await $.prompt.read()).text !== '') return next(e)
+    if (e.ctrl || e.shift || e.meta || started === '' || isUp || isPlain || (await $.prompt.read()).text !== '') return next(e)
     await showRow($)
     inBackground($, openGraphs($))
 
@@ -498,6 +509,12 @@ export const register: Register = on => {
     const now = await read($, full)
     if (now === null || !isUp || e.props.id !== row || e.surface !== 'terminal') return next(e)
     const { Box, Client, Text } = $.ui.resolve(e)
+    if (e.viewport?.isFullscreen === false) {
+      if (!isPlain) $.ui.toast(NEEDS_FULLSCREEN, { timeoutMs: 8000 })
+      isPlain = true
+
+      return <Text dimColor>{NEEDS_FULLSCREEN}</Text>
+    }
     const shades = await shadesNow($)
     const colours = Object.fromEntries(
       Object.entries(PLAIN).map(([name, plain]) => [name, shades?.[name] ?? (name === 'background' && shades?.panel ? shades.panel : plain)]),

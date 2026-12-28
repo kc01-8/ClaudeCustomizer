@@ -13,6 +13,15 @@
 
 ---
 
+## 2026-12-27 — 1.0.1: fixes from a trial as a new user
+
+- **Without fullscreen mode** `/look` now says that scenes need `/tui fullscreen`, and its arrow keys move through the themes instead of
+  scrolling. The graphs page says the same instead of showing a black box.
+- **Two Nyan Cats at once** after closing the graphs, fixed. The sharp graphs could go missing for the same reason.
+- A chart with nothing to show, such as Modules in a project without docs, gives its place to one that has something.
+- The installer skips docs-system if you have it, and a reinstall updates its rules in `CLAUDE.md` in place.
+- Demo video in the README; tests for the installer, status line and Python helpers.
+
 ## 2026-12-27 — Credit to the creator
 
 - README, licence, manifests, scripts and each mod's main file name kc01-8 with a link. The bundled docs-system is now 1.2.1.

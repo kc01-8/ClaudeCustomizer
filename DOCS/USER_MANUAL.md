@@ -21,7 +21,7 @@
 Needs Linux, `bash` 4+, `git`, `jq`, `python3` with Pillow, and `notify-send` and `xprop` for notifications.
 
 1. Run `python3 install.py`. A status line you already have is kept; add `--replace-statusline` to replace it.
-2. If you don't already have the docs-system plugin, run `claude plugin marketplace add ~/.claude/docs-system`,
+2. If you don't already have the docs-system plugin (the installer says SKIPPED if you do), run `claude plugin marketplace add ~/.claude/docs-system`,
    then `claude plugin install docs-system@docs-system`.
 3. Restart Claude Code.
 

@@ -1,6 +1,6 @@
 {
   "name": "companion",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A small animated Claude beside the prompt that acts out what is happening",
   "author": {
     "name": "kc01-8",
