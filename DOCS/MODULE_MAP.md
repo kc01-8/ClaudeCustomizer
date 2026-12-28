@@ -13,7 +13,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 - Flat script. `keep(path)` copies an existing file or folder to the timestamped backup.
 - Flag: `--replace-statusline`.
 
-### .claude-plugin/marketplace.json — the six mods that `/plugin install <mod> --marketplace kc01-8/ClaudeCustomizer` offers
+### .claude-plugin/marketplace.json — the six mods that `/plugin install <mod> --marketplace <its raw web address>` offers
 - `has_docs_system()` — whether that plugin comes from somewhere else, so ours is not needed.
 
 ### tests/test_setup.py — unittest for the installer, status line, `pulse.py` and `nyan.py`

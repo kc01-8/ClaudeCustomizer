@@ -29,7 +29,7 @@
 
 ## 2026-12-27 — 1.0.0: install from inside Claude Code
 
-- `/plugin install project-look --marketplace kc01-8/ClaudeCustomizer` installs just the themes; five other mods install the same way.
+- `/plugin install project-look --marketplace <address in the README>` installs just the themes; five other mods install the same way.
 - All mods are version 1.0.0.
 
 ## 2026-12-27 — Working glow without broken lines
