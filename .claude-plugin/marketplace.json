@@ -7,32 +7,62 @@
   "plugins": [
     {
       "name": "project-look",
-      "source": "./mods/project-look",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/kc01-8/ClaudeCustomizer.git",
+        "path": "mods/project-look",
+        "ref": "main"
+      },
       "description": "27 terminal themes with animated scenes that react to your commits, pushes and tests. Open with /look"
     },
     {
       "name": "project-panel",
-      "source": "./mods/project-panel",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/kc01-8/ClaudeCustomizer.git",
+        "path": "mods/project-panel",
+        "ref": "main"
+      },
       "description": "A side panel with the roadmap and recent changes, and a full page of nine live graphs of your project"
     },
     {
       "name": "companion",
-      "source": "./mods/companion",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/kc01-8/ClaudeCustomizer.git",
+        "path": "mods/companion",
+        "ref": "main"
+      },
       "description": "A small animated Claude beside the prompt that acts out what is happening"
     },
     {
       "name": "message-frames",
-      "source": "./mods/message-frames",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/kc01-8/ClaudeCustomizer.git",
+        "path": "mods/message-frames",
+        "ref": "main"
+      },
       "description": "Frames your messages, Claude's answers and errors, so they are easy to tell apart"
     },
     {
       "name": "hover-help",
-      "source": "./mods/hover-help",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/kc01-8/ClaudeCustomizer.git",
+        "path": "mods/hover-help",
+        "ref": "main"
+      },
       "description": "Hover over tool calls to see what they are"
     },
     {
       "name": "inline-images",
-      "source": "./mods/inline-images",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/kc01-8/ClaudeCustomizer.git",
+        "path": "mods/inline-images",
+        "ref": "main"
+      },
       "description": "Shows images you send in the chat, drawn in the terminal"
     }
   ]

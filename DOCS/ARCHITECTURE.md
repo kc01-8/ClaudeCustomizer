@@ -177,8 +177,9 @@ and can be rebuilt (§8).
 - **Two ways to install:** `install.py` (everything), or the marketplace in `.claude-plugin/marketplace.json` (six mods that work alone;
   `notify` needs `scripts/notify.sh` and `docs-keeper` needs docs-system, so they are not in it). Raise `version` in
   every `plugin.json` with each release.
-- **The repo uses git's SHA-256 format, by the owner's choice.** Claude Code 2.1.358 installs from it but refuses to update from it ("GitHub
-  didn't say whether this is still the same repository"), so people update by removing the marketplace and installing again.
+- **The repo uses git's SHA-256 format, by the owner's choice.** Claude Code 2.1.358 installs a marketplace from `kc01-8/ClaudeCustomizer` but
+  refuses to update it. So people install from the raw web address of `marketplace.json`, and each mod's `source` there is a `git-subdir` of
+  this repo at `main`: a relative path would not work from a web address. Do not go back to the short form.
 - **`docs-system/` is a copy.** The original is a separate repo (on the author's machine, `docs-system` beside
   this folder). Change it there and copy it here. The two matched on 2026-12-27 (1.2.1).
 - **The installer skips `docs-system/`** when that plugin is installed from anywhere but `~/.claude/docs-system`.

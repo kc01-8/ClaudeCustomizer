@@ -11,7 +11,7 @@ Themes, live graphs and a little animated companion for [Claude Code](https://cl
 **Just the themes:** type these in Claude Code. The second turns on fullscreen mode, which the moving scenes need.
 
 ```
-/plugin install project-look --marketplace kc01-8/ClaudeCustomizer
+/plugin install project-look --marketplace https://raw.githubusercontent.com/kc01-8/ClaudeCustomizer/main/.claude-plugin/marketplace.json
 /tui fullscreen
 /look
 ```
@@ -82,7 +82,7 @@ Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Pres
 
 ## One at a time
 
-In Claude Code, `/plugin install <name> --marketplace kc01-8/ClaudeCustomizer`:
+In Claude Code, `/plugin install <name> --marketplace https://raw.githubusercontent.com/kc01-8/ClaudeCustomizer/main/.claude-plugin/marketplace.json`:
 
 | Name | What it is |
 |---|---|
@@ -96,15 +96,14 @@ In Claude Code, `/plugin install <name> --marketplace kc01-8/ClaudeCustomizer`:
 Scenes, graphs, the companion and hover help need fullscreen mode: type `/tui fullscreen` once. Use this or the full installer, not both.
 The status line, notifications and docs-system come only with the full installer.
 
-**To update,** remove and install again in a shell, then restart Claude Code (`claude plugin update` does not work with this repo):
+**To update,** run these in a shell, then restart Claude Code. Use the second one for each mod you installed.
 
 ```bash
-claude plugin marketplace remove claude-customizer
-claude plugin install project-look --marketplace kc01-8/ClaudeCustomizer
+claude plugin marketplace update claude-customizer
+claude plugin update project-look@claude-customizer
 ```
 
-Removing takes out every mod you installed from here, so install the others again too. With the full installer: `git pull`, then
-`python3 install.py`.
+With the full installer: `git pull`, then `python3 install.py`.
 
 ## Details
 

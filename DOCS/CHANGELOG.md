@@ -20,7 +20,7 @@
 - **Two Nyan Cats at once** after closing the graphs, fixed. The sharp graphs could go missing for the same reason.
 - A chart with nothing to show, such as Modules in a project without docs, gives its place to one that has something.
 - The installer skips docs-system if you have it, and a reinstall updates its rules in `CLAUDE.md` in place.
-- README: how to update. `claude plugin update` does not work with a SHA-256 repo.
+- `claude plugin update` works: mods now install from the web address of `marketplace.json` (see the README).
 - Demo video in the README; tests for the installer, status line and Python helpers.
 
 ## 2026-12-27 — Credit to the creator
