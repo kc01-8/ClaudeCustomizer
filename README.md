@@ -2,7 +2,7 @@
 
 # Claude Customizer
 
-Themes, live graphs and a little animated companion for [Claude Code](https://claude.com/claude-code).
+Themes, live graphs and a little animated companion for [Claude Code](https://claude.com/claude-code). **Created by [kc01-8](https://github.com/kc01-8).**
 
 ![Nyan Cat flying over the graphs page](screenshots/nyan.gif)
 
@@ -107,4 +107,4 @@ The status line, notifications and docs-system come only with the full installer
 For agents and contributors: [CLAUDE.md](CLAUDE.md) · [Architecture](DOCS/ARCHITECTURE.md) · [Module map](DOCS/MODULE_MAP.md) ·
 [User manual](DOCS/USER_MANUAL.md) · [Changelog](DOCS/CHANGELOG.md) · [Roadmap](DOCS/ROADMAP.md)
 
-[MIT licence](LICENSE)
+[MIT licence](LICENSE), © 2026 [kc01-8](https://github.com/kc01-8). If you copy or fork this, keep the copyright notice.

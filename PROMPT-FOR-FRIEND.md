@@ -17,7 +17,7 @@ What it contains:
   - `inline-images`: shows images I paste
   - `docs-keeper`: reminds you when code changed but `DOCS/` did not
 - `scripts/`: a one-row status line (folder, branch, model, context, 5-hour and weekly usage, holiday 2x) and desktop notifications
-- `docs-system/`: a plugin that keeps a project's docs (`/docs-init`, `/docs-check`, `/docs-archive`)
+- `docs-system/`: a plugin that keeps a project's docs (`/docs-init`, `/docs-check`, `/docs-update`, `/docs-archive`)
 - `CLAUDE.docs-rules.md`: rules for using those docs, added to `~/.claude/CLAUDE.md`
 - `install.py`: copies all this into place, backs up what it replaces and merges into my settings
 

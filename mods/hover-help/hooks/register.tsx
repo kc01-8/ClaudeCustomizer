@@ -1,3 +1,4 @@
+// hover-help: part of Claude Customizer by kc01-8, MIT licence. https://github.com/kc01-8/ClaudeCustomizer
 import { read } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 

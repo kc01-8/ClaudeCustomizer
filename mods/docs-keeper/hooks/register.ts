@@ -1,3 +1,4 @@
+// docs-keeper: part of Claude Customizer by kc01-8, MIT licence. https://github.com/kc01-8/ClaudeCustomizer
 import type { EngineInterface, Register } from 'claude-code'
 
 import { undocumented } from './compare'

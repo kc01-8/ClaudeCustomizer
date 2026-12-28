@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Hover over tool calls to see what they are",
   "author": {
-    "name": "kc01-8"
+    "name": "kc01-8",
+    "url": "https://github.com/kc01-8"
   },
   "license": "MIT",
   "repository": "https://github.com/kc01-8/ClaudeCustomizer"

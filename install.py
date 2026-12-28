@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Claude Customizer by kc01-8, MIT licence. https://github.com/kc01-8/ClaudeCustomizer
 """Installs the Claude Code terminal setup for this user. Safe to run again.
 Anything it would replace is first copied to ~/.claude/backups/claude-terminal-<time>/.
 An existing status line is kept unless --replace-statusline is given."""

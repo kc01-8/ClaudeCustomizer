@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Shows images you send in the chat, drawn in the terminal",
   "author": {
-    "name": "kc01-8"
+    "name": "kc01-8",
+    "url": "https://github.com/kc01-8"
   },
   "license": "MIT",
   "repository": "https://github.com/kc01-8/ClaudeCustomizer",

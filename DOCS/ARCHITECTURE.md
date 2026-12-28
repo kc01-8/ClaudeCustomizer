@@ -178,7 +178,7 @@ and can be rebuilt (§8).
   `notify` needs `scripts/notify.sh` and `docs-keeper` needs docs-system, so they are not in it). People who used the marketplace get a
   change only when `version` in that mod's `plugin.json` goes up: raise it with each release.
 - **`docs-system/` is a copy.** The original is a separate repo (on the author's machine, `docs-system` beside
-  this folder). Change it there and copy it here. The two matched on 2026-12-26.
+  this folder). Change it there and copy it here. The two matched on 2026-12-27 (1.2.1).
 - **The installer always copies `docs-system/`**, even for someone who already has the plugin elsewhere.
 - **Updated docs rules do not reach existing users:** `install.py` skips `CLAUDE.docs-rules.md` when its first
   line is already in their `CLAUDE.md`.

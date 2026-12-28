@@ -70,4 +70,4 @@ rebuilds the zip.
 | `/notify` | Notification settings: which, only after long turns, quiet hours, sounds, message text, how long they stay. Enter changes a row, `t` sends a test |
 | `/notify on`, `off`, `test` | Turns notifications on or off, or sends one now |
 | `/frames on`, `off` | Turns message frames on or off |
-| `/docs-init`, `/docs-check`, `/docs-archive` | Creates, audits and archives a project's docs |
+| `/docs-init`, `/docs-check`, `/docs-update`, `/docs-archive` | Creates, audits, updates and archives a project's docs |

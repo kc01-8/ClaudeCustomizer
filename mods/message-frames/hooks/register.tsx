@@ -1,3 +1,4 @@
+// message-frames: part of Claude Customizer by kc01-8, MIT licence. https://github.com/kc01-8/ClaudeCustomizer
 import type { Register } from 'claude-code'
 
 import { isQuestion, isSubstantial } from './kind'

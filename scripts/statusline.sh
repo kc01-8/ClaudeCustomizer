@@ -1,4 +1,5 @@
 #!/bin/bash
+# Claude Customizer by kc01-8, MIT licence. https://github.com/kc01-8/ClaudeCustomizer
 # Claude Code status line, one row: folder │ branch │ model │ context │ usage. Usage is what the account has: the 5-hour
 # and weekly limits of a plan and a promotion it takes part in, the spend limit of a company gateway, or, where use is
 # billed (API key, cloud provider, usage-based Enterprise), the estimated cost of this session, today and this month.

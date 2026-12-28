@@ -1,4 +1,5 @@
 #!/bin/bash
+# Claude Customizer by kc01-8, MIT licence. https://github.com/kc01-8/ClaudeCustomizer
 # Claude Code hook (Stop, Notification): desktop popup and sound, as /notify set them in notify.json. The notify mod
 # writes that file; its names and values are listed in mods/notify/hooks/settings.ts. Without it: popups, no sound.
 input=$(cat)

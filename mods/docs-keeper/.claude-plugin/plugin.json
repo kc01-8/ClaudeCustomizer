@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "In projects that use docs-system, reminds Claude to update DOCS when code changed and the docs did not",
   "author": {
-    "name": "kc01-8"
+    "name": "kc01-8",
+    "url": "https://github.com/kc01-8"
   },
   "license": "MIT",
   "repository": "https://github.com/kc01-8/ClaudeCustomizer"

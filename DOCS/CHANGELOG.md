@@ -13,6 +13,10 @@
 
 ---
 
+## 2026-12-27 — Credit to the creator
+
+- README, licence, manifests, scripts and each mod's main file name kc01-8 with a link. The bundled docs-system is now 1.2.1.
+
 ## 2026-12-27 — 1.0.0: install from inside Claude Code
 
 - `/plugin install project-look --marketplace kc01-8/ClaudeCustomizer` installs just the themes; five other mods install the same way.

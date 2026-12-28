@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Turns desktop notifications on and off, and sets when and how they come",
   "author": {
-    "name": "kc01-8"
+    "name": "kc01-8",
+    "url": "https://github.com/kc01-8"
   },
   "license": "MIT",
   "repository": "https://github.com/kc01-8/ClaudeCustomizer",

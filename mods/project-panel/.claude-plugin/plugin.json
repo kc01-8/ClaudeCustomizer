@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "A side panel with the roadmap and recent changes, and a full page of nine live graphs of your project",
   "author": {
-    "name": "kc01-8"
+    "name": "kc01-8",
+    "url": "https://github.com/kc01-8"
   },
   "license": "MIT",
   "repository": "https://github.com/kc01-8/ClaudeCustomizer",

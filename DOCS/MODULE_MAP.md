@@ -147,7 +147,7 @@ register module). `$` is Claude Code's `EngineInterface`.
 
 ## docs-system/ — bundled copy of the docs plugin (original lives in its own repo)
 
-- `skills/docs-init`, `skills/docs-check`, `skills/docs-archive` — one `SKILL.md` each.
+- `skills/docs-init`, `skills/docs-check`, `skills/docs-update`, `skills/docs-archive` — one `SKILL.md` each.
 - `templates/` — `CLAUDE.md.tmpl` and six `DOCS/*.md.tmpl`.
 - `.claude-plugin/` — `plugin.json`, `marketplace.json`.
 
