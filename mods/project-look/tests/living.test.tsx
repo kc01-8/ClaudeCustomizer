@@ -165,7 +165,7 @@ test('milestones come once, and only from work done here', async () => {
   expect(milestone({ ...at, open: 0 }, { ...at, open: 0 }, false)).toBeUndefined()
 })
 
-test('the edge glows while Claude works and when it asked something, and a permission box tints the ground', async ($, on) => {
+test('the ground is tinted while Claude works, asked something or has a permission box open', async ($, on) => {
   const printed: string[] = []
   mock.clock(on)
   mock.store(on)
@@ -187,24 +187,27 @@ test('the edge glows while Claude works and when it asked something, and a permi
   })
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true })
   await $.command.run({ command: 'look', args: 'slate' } as never)
-  const hasEdge = async (isWorking: boolean) => {
-    const ui = await $.ui.mount({
-      plugin: 'project-look', component: 'Underlay', surface: 'terminal', requestId: 'site:underlay',
-      props: { columns: 80, rows: 30, isWorking, view: {} },
-    } as never)
-    const has = await ui.drawn({ in: 'edge' } as never).then(() => true, () => false)
-    await ui.unmount()
-    return has
-  }
   const end = (answer: string) => $.turn.complete({ answer, durationMs: 1, isAborted: false, turnId: 't', reason: 'answer' } as never)
-  expect(await hasEdge(false)).toBe(false)
-  expect(await hasEdge(true)).toBe(true)
+  const start = () => $.turn.start({ text: 'go', turnId: 'u' } as never)
+  const plain = `\x1b]11;${THEMES.slate!.background}\x07`
+  const last = async () => {
+    for (let i = 0; i < 200; i += 1) await Promise.resolve()
+    return printed.at(-1)
+  }
+  await start()
+  const working = await last()
+  expect(working).toContain(']11;')
+  expect(working).not.toBe(plain)
   await end('Done.')
-  expect(await hasEdge(false)).toBe(false)
+  expect(await last()).toBe(plain)
+  await start()
   await end('Shall I?')
-  expect(await hasEdge(false)).toBe(true)
-  await $.turn.start({ text: 'yes', turnId: 'u' } as never)
-  expect(await hasEdge(false)).toBe(false)
+  const asking = await last()
+  expect([plain, working]).not.toContain(asking)
+  await start()
+  expect(await last()).toBe(working)
+  await end('Done.')
+  await last()
   const count = printed.length
   const box = await $.ui.mount({
     plugin: 'project-look', component: 'Ask', surface: 'terminal', requestId: 'a',
@@ -212,9 +215,13 @@ test('the edge glows while Claude works and when it asked something, and a permi
   } as never)
   await $.tool.call({ tool: 'Bash', command: 'ls' } as never)
   await box.unmount()
+  await last()
   expect(printed.length).toBe(count + 2)
   expect(printed.at(-2)).not.toBe(printed.at(-1))
   expect(printed.at(-1)).toBe(`\x1b]11;${THEMES.slate!.background}\x07`)
   await $.command.run({ command: 'look', args: 'dynamic off' } as never)
-  expect(await hasEdge(true)).toBe(false)
+  const off = printed.length
+  await start()
+  await last()
+  expect(printed.length).toBe(off)
 })

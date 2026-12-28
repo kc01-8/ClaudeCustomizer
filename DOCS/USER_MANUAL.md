@@ -44,7 +44,7 @@ rebuilds the zip.
 - **Looks and effects:** Claude picks them to suit the project, and they are remembered for the folder. Your own
   colours return when the session ends.
 - **Your work shows:** a commit sends a wave of light across the window, a push launches a rocket, and the colours warm up as
-  uncommitted changes pile up. The window's edge breathes while Claude works and turns gold when it waits for you. Fireworks mark round
+  uncommitted changes pile up. The window takes a slight tint while Claude works and a gold one when it waits for you. Fireworks mark round
   numbers of commits, long streaks and a finished roadmap. Four themes go further: Sunrise & Sunset, Growing World, Test Weather and Campfire.
 - **Pasted images** are drawn in the chat, with a button for the full size.
 - **Notifications** appear when Claude finishes or needs you, unless that terminal has focus. `/notify` changes that.

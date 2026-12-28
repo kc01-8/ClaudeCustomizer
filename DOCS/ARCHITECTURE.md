@@ -66,7 +66,7 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
 - **Stored input is validated again on load** (`problemWith`, `problemWithEffect`, `problemWithCharacter`).
   `upgraded()` converts effects stored in the first version's format; keep it.
 - **Module-level state** exists in `docs-keeper` (`before`), `project-panel` (`shown`, `seen`, `started`, `walking`, `hidPanel`, `lastTop`, `windowful`),
-  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`, `painter`, `base`, `painted`, `live`, `isDynamic`, `glow`, `seen`, `isAsking`, `isBoxOpen`, `timer`, `looking`), `companion` (`after`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
+  `project-look` (`cwd`, `effect`, `scene`, `isStill`, `ground`, `painting`, `painter`, `base`, `painted`, `live`, `isDynamic`, `glow`, `seen`, `isAsking`, `isBoxOpen`, `isWorking`, `lit`, `timer`, `looking`), `companion` (`after`), `inline-images` (`waiting`) and `companion/body.tsx` (`shown`).
 
 ---
 
@@ -117,9 +117,9 @@ Inside a mod, `register.ts(x)` holds hooks and side effects. Pure logic sits in 
   `lookNow(base, live)` only if it differs from `painted`. `base` is the look as chosen; the shifted one is never stored or compared.
   The time counts in steps of five minutes, because new `shades` redraw the graphs. No heat while the picker is open.
   Commits and pushes are read from the newest reflog lines, so those made outside Claude count; `glow` then replaces the scene for some seconds.
-- **Working glow:** the `Underlay` hook draws `edge.tsx` while `isWorking`, or while `isAsking` (the last answer ended in a question). Claude
-  Code hides the underlay behind permission and question boxes, so `tint` changes the terminal's own background instead: on when `Ask` or
-  `AskUserQuestion` is drawn, off when the tool runs, the call ends or the turn does.
+- **Working glow:** `tint` changes the terminal's own background: a little of the theme's cyan while a turn runs, gold while `isAsking` (the
+  last answer ended in a question) or a permission or question box is open. Do not draw it as a frame in the `Underlay`: that reaches only
+  blank cells, so messages and panes break it up.
 - **Milestones** compare two checks of the folder. Commit and streak marks need a commit just made here, or a checkout would set them off.
   History is counted again only when HEAD or the date changed (`key`).
 - **Living themes** are the ones whose colours equal `THEMES.sunrise` or `THEMES.weather`; customized copies keep their own colours but the living scene.

@@ -13,6 +13,10 @@
 
 ---
 
+## 2026-12-27 — Working glow without broken lines
+
+- The glow is now an even tint of the whole window. The lines at the left and right were cut up by messages and the side panel.
+
 ## 2026-12-27 — Campfire, working glow and fireworks
 
 - **Campfire** (`/look campfire`): a fire that grows with each day in a row you commit to the project, from cold logs to a bonfire with a tent.

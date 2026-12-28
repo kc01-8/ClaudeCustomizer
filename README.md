@@ -54,7 +54,7 @@ Also: Nyan Cat, Matrix, Doge, Hot Dog Stand, Lava Lamp, Disco and Blackout. Pres
 
 - **Graphs** (**→** or `/graphs`): nine live charts of your project.
 - **Reacts to your work:** a wave of light on a commit, a rocket on a push, warmer colours as uncommitted changes pile up,
-  a glowing edge while Claude works or waits for you, and fireworks at milestones (`/look dynamic off` stops it).
+  a tint while Claude works or waits for you, and fireworks at milestones (`/look dynamic off` stops it).
 - **Project panel** (`/roadmap`): roadmap and recent changes.
 - **Message frames** (`/frames on`, `/frames off`): a border around each message.
 - **Companion** (`/companion on`, `/companion off`): a tiny Claude that acts out what Claude is doing.

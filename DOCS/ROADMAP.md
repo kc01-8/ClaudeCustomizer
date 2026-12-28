@@ -39,7 +39,7 @@ starting, claim what you take, and don't duplicate.
 | Buddy reactions to commits, pushes, tests and night | 🚧 built, to check | kc / main | In `companion` |
 | Notification settings: turn them on or off and customize them with `/notify` | 🚧 built, to check | kc / main | New mod `notify` and `scripts/notify.sh` |
 | Campfire theme: a fire that grows with each day in a row you commit | 🚧 built, to check | kc / main | `project-look` |
-| Working glow: the window's edge breathes while Claude works and lights up when it needs you | 🚧 built, to check | kc / main | `project-look`; part of `/look dynamic` |
+| Working glow: the window takes a slight tint while Claude works and a gold one when it needs you | 🚧 built, to check | kc / main | `project-look`; part of `/look dynamic` |
 | Fireworks at milestones: commit counts, streaks, a finished roadmap | 🚧 built, to check | kc / main | `project-look`; part of `/look dynamic` |
 | Usage in the status line for any plan or account, and API costs | 🚧 built, to check | kc / main | `scripts/statusline.sh`; API side tested with stand-in accounts |
 | README with screenshots | 🚧 built, to check | kc / main | On GitHub |

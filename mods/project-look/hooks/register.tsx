@@ -63,8 +63,11 @@ let glow: { kind: Glow; id: number } | undefined
 let seen: { commit: string; push: string; key: string; tally: Tally } | undefined
 // Claude asked something at the end of its turn and waits for the answer.
 let isAsking = false
-// A question or a permission box is open. Nothing is drawn behind those, so the whole ground is tinted instead.
+// A question or a permission box is open.
 let isBoxOpen = false
+let isWorking = false
+// The ground as last printed, tinted or not.
+let lit = ''
 let timer: { cancel: () => void } | undefined
 const CHECK_EVERY = 20_000
 const LIGHT_STEP = 5 * 60_000
@@ -111,12 +114,16 @@ const fly = ($: EngineInterface, where: typeof wanted) => {
 const wornIn = async ($: EngineInterface) => currentOf((await $.store.get(`look:${cwd}`)) as Look | undefined)
 
 // Colours the tab as the look is at this moment, printing only what changed.
+// The whole ground takes a tint while Claude works or waits: the underlay reaches only blank cells, so a frame would be broken.
 const NEEDED = '#ffc83c'
 const tint = async ($: EngineInterface) => {
   const look = base && lookNow(base, live)
-  if (!look || !isDynamic) return
-  const lit = isBoxOpen ? mix(NEEDED, ground, 0.12) : ground
-  if (problemWith({ ...look, background: lit }) === undefined) await print($, `\x1b]11;${lit}\x07`)
+  if (!look) return
+  const wanted = !isDynamic || isStill ? ground : isBoxOpen || isAsking ? mix(NEEDED, ground, 0.12) : isWorking ? mix(look.cyan, ground, 0.08) : ground
+  const next = problemWith({ ...look, background: wanted }) === undefined ? wanted : ground
+  if (next === lit) return
+  lit = next
+  await print($, `\x1b]11;${lit}\x07`)
 }
 const paintNow = async ($: EngineInterface) => {
   live.at = new Date(Math.floor((await $.clock.now()) / LIGHT_STEP) * LIGHT_STEP)
@@ -127,14 +134,16 @@ const paintNow = async ($: EngineInterface) => {
   const next = sceneNow(base?.scene, live)
   const isSceneSame = JSON.stringify(next) === JSON.stringify(scene)
   if (!isSceneSame) scene = next
-  if (codes !== painted) {
+  const isSame = codes === painted
+  if (!isSame) {
     painted = codes
     ground = look?.background ?? PLAIN_GROUND
+    lit = ground
     await print($, codes)
     await publish($, look ?? undefined)
-  } else if (isSceneSame) return
-  $.ui.invalidate('ui.render')
-  if (isBoxOpen) await tint($)
+  }
+  await tint($)
+  if (!isSame || !isSceneSame) $.ui.invalidate('ui.render')
 }
 
 // One at a time, so that a check of the folder and a choice in the picker never print over each other.
@@ -317,10 +326,13 @@ const wearNone = async ($: EngineInterface) => {
   await update($, picker, now => now && { ...now, kept: null, shown: null, editing: null })
 }
 
+const relight = ($: EngineInterface) => {
+  painter = painter.then(() => tint($)).catch(() => undefined)
+}
 const setBoxOpen = ($: EngineInterface, isOpen: boolean) => {
   if (isOpen === isBoxOpen) return
   isBoxOpen = isOpen
-  painter = painter.then(() => tint($)).catch(() => undefined)
+  relight($)
 }
 
 const setDynamic = async ($: EngineInterface, isOn: boolean) => {
@@ -517,16 +529,21 @@ export const register: Register = on => {
     return ran
   })
   on('turn.start', ($, e, next) => {
-    if (e.agentId === undefined) isAsking = false
+    if (isMine && e.agentId === undefined) {
+      isAsking = false
+      isWorking = true
+      relight($)
+    }
 
     return next(e)
   })
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
-    if (e.agentId === undefined) {
-      setBoxOpen($, false)
+    if (isMine && e.agentId === undefined) {
+      isBoxOpen = false
+      isWorking = false
       isAsking = !e.isAborted && /\?[*_)"']*$/.test(e.answer.trim())
-      $.ui.invalidate('ui.render')
+      relight($)
     }
 
     return result
@@ -560,21 +577,14 @@ export const register: Register = on => {
       void fly($, isCat ? (page?.value ? 'front' : 'back') : undefined)
       isFlying = isCat
     }
-    // Only on a theme's own ground, as the person's is not known.
-    const edge = !base || isStill || !isDynamic ? undefined : e.props.isWorking ? base.cyan : isAsking ? NEEDED : undefined
     const drawn = isFlying ? undefined : shown
-    if ((!drawn && !glow && !edge) || e.surface !== 'terminal') return next(e)
+    if ((!drawn && !glow) || e.surface !== 'terminal') return next(e)
     const { Box, Client } = $.ui.resolve(e)
     const size = { width: e.props.columns, height: e.props.rows }
     const whole = { position: 'absolute', left: 0, top: 0, ...size } as const
 
     return (
       <Box {...size}>
-        {edge && (
-          <Box key="edge" {...whole}>
-            <Client key="edge" module="./edge.tsx" props={{ ground, color: edge }} width={size.width} height={size.height} />
-          </Box>
-        )}
         {/* A glow takes the scene's place for the moments it lasts. */}
         {glow ? (
           <Box key="glow" {...whole}>
@@ -612,6 +622,7 @@ export const register: Register = on => {
       if (isOn) await $.store.delete('still')
       else await $.store.set('still', true)
       const isAllOff = (await $.store.get('off')) === true
+      relight($)
       effect = isOn && !isAllOff ? await keptEffect($, cwd) : undefined
       $.ui.invalidate('ui.render')
 

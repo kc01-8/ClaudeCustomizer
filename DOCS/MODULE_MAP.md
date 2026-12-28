@@ -101,7 +101,6 @@ register module). `$` is Claude Code's `EngineInterface`.
 ### hooks/weather.ts — `type Weather`, `WEATHERS`, `weatherAfter(now, tests)`, `sceneIn(weather) -> Effect`
 ### hooks/campfire.ts — `type Streak {days, isToday}`, `campfireAt(streak) -> Effect`
 ### hooks/milestone.ts — `type Tally`, `milestone(before, now, isCommitted) -> string | undefined`
-### hooks/edge.tsx — client module (default export); the breathing edge, 5 fps
 ### hooks/heat.ts — `heatOf(shortstat, untracked) -> 0..1`, `heated(look, heat) -> Look`, `isCommit(before, now)`, `isPush(before, now)`
 ### hooks/glow.ts — `type Glow` (`commit`, `push`, `fireworks`), `LASTS`, `glowAt(glow, tick, columns, rows, ground, colors) -> {beams, motes}`
 ### hooks/burst.tsx — client module (default export); plays one glow, 10 fps
