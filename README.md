@@ -96,10 +96,9 @@ In Claude Code, `/plugin install <name> --marketplace https://raw.githubusercont
 Scenes, graphs, the companion and hover help need fullscreen mode: type `/tui fullscreen` once. Use this or the full installer, not both.
 The status line, notifications and docs-system come only with the full installer.
 
-**To update,** run these in a shell, then restart Claude Code. Use the second one for each mod you installed.
+**To update,** run this in a shell for each mod you installed, then restart Claude Code.
 
 ```bash
-claude plugin marketplace update claude-customizer
 claude plugin update project-look@claude-customizer
 ```
 
